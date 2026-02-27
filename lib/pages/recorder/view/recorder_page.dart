@@ -1,8 +1,11 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:notter/domain/transcription/transcription_repository.dart';
 import 'package:notter/pages/recorder/bloc/recorder_bloc.dart';
 import 'package:notter/pages/settings/view/settings_page.dart';
 
@@ -14,6 +17,7 @@ class RecorderPage extends StatelessWidget {
     return BlocProvider(
       create: (context) => RecorderBloc(
         audioRepository: context.read<AudioRepository>(),
+        transcriptionRepository: context.read<TranscriptionRepository>(),
       ),
       child: const RecorderView(),
     );
@@ -35,7 +39,7 @@ class RecorderView extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.settings_rounded),
             onPressed: () {
-              Navigator.of(context).push(
+              Navigator.of(context).push<void>(
                 MaterialPageRoute(builder: (context) => const SettingsPage()),
               );
             },
@@ -60,7 +64,7 @@ class RecorderView extends StatelessWidget {
               ),
             ),
           ),
-          // Animated Background Circles
+          // Decorative circles
           Positioned(
             top: -50,
             right: -50,
@@ -85,40 +89,45 @@ class RecorderView extends StatelessWidget {
               ),
             ),
           ),
-          // Main UI
+          // Main content
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: BlocConsumer<RecorderBloc, RecorderState>(
-                listener: (context, state) {
-                  if (state.status == RecorderStatus.failure) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: colorScheme.error,
-                          content: Text(state.errorMessage ?? 'Error'),
+            child: BlocConsumer<RecorderBloc, RecorderState>(
+              listener: (context, state) {
+                if (state.status == RecorderStatus.failure ||
+                    (state.status == RecorderStatus.success &&
+                        state.errorMessage != null)) {
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: state.status == RecorderStatus.failure
+                            ? colorScheme.error
+                            : colorScheme.tertiary,
+                        content: Text(
+                          state.errorMessage ?? 'An error occurred',
                         ),
-                      );
-                  } else if (state.status == RecorderStatus.success) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text('Recording saved successfully'),
-                        ),
-                      );
-                  }
-                },
-                builder: (context, state) {
-                  final isRecording = state.status == RecorderStatus.recording;
+                      ),
+                    );
+                }
+              },
+              builder: (context, state) {
+                final isRecording = state.status == RecorderStatus.recording;
+                final isTranscribing =
+                    state.status == RecorderStatus.transcribing;
+                final hasTranscript =
+                    state.status == RecorderStatus.success &&
+                    state.transcript != null;
 
-                  return Column(
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  child: Column(
                     children: [
                       const Spacer(),
-                      // Glassmorphic Card
+                      // Glassmorphic status card
                       ClipRRect(
                         borderRadius: BorderRadius.circular(32),
                         child: BackdropFilter(
@@ -126,15 +135,14 @@ class RecorderView extends StatelessWidget {
                           child: Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(32),
-                            decoration: GlassStyles.glass(
-                              context: context,
-                              opacity: 0.1,
-                            ),
+                            decoration: GlassStyles.glass(context: context),
                             child: Column(
                               children: [
                                 Icon(
                                   isRecording
                                       ? Icons.mic_rounded
+                                      : isTranscribing
+                                      ? Icons.auto_awesome_rounded
                                       : Icons.mic_none_rounded,
                                   size: 64,
                                   color: isRecording
@@ -145,18 +153,24 @@ class RecorderView extends StatelessWidget {
                                 Text(
                                   isRecording
                                       ? 'Capturing Audio...'
+                                      : isTranscribing
+                                      ? 'Transcribing...'
+                                      : hasTranscript
+                                      ? 'Transcript Ready'
                                       : 'Ready to Record',
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   isRecording
                                       ? 'Your voice is being saved in high fidelity'
+                                      : isTranscribing
+                                      ? 'Gemini AI is reading your recording...'
+                                      : hasTranscript
+                                      ? 'Review your notes below'
                                       : 'Tap the button below to start your session',
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.bodyMedium
@@ -169,66 +183,162 @@ class RecorderView extends StatelessWidget {
                                   const SizedBox(height: 32),
                                   const _RecordingPulse(),
                                 ],
+                                if (isTranscribing) ...[
+                                  const SizedBox(height: 32),
+                                  CircularProgressIndicator(
+                                    color: colorScheme.primary,
+                                    strokeWidth: 2,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                         ),
                       ),
+
+                      // Transcript Card
+                      if (hasTranscript) ...[
+                        const SizedBox(height: 16),
+                        _TranscriptCard(transcript: state.transcript!),
+                      ],
+
                       const Spacer(),
-                      // Control Button
-                      Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  (isRecording
-                                          ? colorScheme.error
-                                          : colorScheme.primary)
-                                      .withOpacity(0.3),
-                              blurRadius: 20,
-                              spreadRadius: 5,
+
+                      // Control button (hidden during transcription)
+                      if (!isTranscribing)
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    (isRecording
+                                            ? colorScheme.error
+                                            : colorScheme.primary)
+                                        .withOpacity(0.3),
+                                blurRadius: 20,
+                                spreadRadius: 5,
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: () {
+                              if (isRecording) {
+                                context.read<RecorderBloc>().add(
+                                  RecorderStopped(),
+                                );
+                              } else {
+                                context.read<RecorderBloc>().add(
+                                  RecorderStarted(),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              shape: const CircleBorder(),
+                              backgroundColor: isRecording
+                                  ? colorScheme.error
+                                  : colorScheme.primary,
+                              foregroundColor: Colors.white,
+                              padding: EdgeInsets.zero,
                             ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: () {
-                            if (isRecording) {
-                              context.read<RecorderBloc>().add(
-                                RecorderStopped(),
-                              );
-                            } else {
-                              context.read<RecorderBloc>().add(
-                                RecorderStarted(),
-                              );
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            shape: const CircleBorder(),
-                            backgroundColor: isRecording
-                                ? colorScheme.error
-                                : colorScheme.primary,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Icon(
-                            isRecording
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 40,
+                            child: Icon(
+                              isRecording
+                                  ? Icons.stop_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 40,
+                            ),
                           ),
                         ),
-                      ),
                       const SizedBox(height: 48),
                     ],
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TranscriptCard extends StatelessWidget {
+  const _TranscriptCard({required this.transcript});
+
+  final String transcript;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+        child: Container(
+          constraints: const BoxConstraints(maxHeight: 260),
+          decoration: GlassStyles.glass(context: context, opacity: 0.08),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.text_snippet_outlined,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'TRANSCRIPT',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      tooltip: 'Copy transcript',
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: transcript),
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Transcript copied!'),
+                              duration: Duration(seconds: 2),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    transcript,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      height: 1.6,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

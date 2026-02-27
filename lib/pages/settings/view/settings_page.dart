@@ -3,12 +3,11 @@ import 'dart:ui';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/core/theme/theme_cubit.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});

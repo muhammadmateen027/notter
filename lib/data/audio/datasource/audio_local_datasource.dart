@@ -11,9 +11,7 @@ class AudioLocalDataSource {
       // Use explicit high-compatibility config for background sessions
       await _audioRecorder.start(
         const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 128000,
-          sampleRate: 44100,
+          
         ),
         path: path,
       );
