@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 part 'recorder_event.dart';
 part 'recorder_state.dart';
@@ -22,9 +23,24 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
     Emitter<RecorderState> emit,
   ) async {
     try {
+      // Request permissions
+      final micStatus = await Permission.microphone.request();
+      if (!micStatus.isGranted) {
+        emit(
+          state.copyWith(
+            status: RecorderStatus.failure,
+            errorMessage: 'Microphone permission denied',
+          ),
+        );
+        return;
+      }
+
+      // Notification permission is needed for Foreground Service on Android 13+
+      await Permission.notification.request();
+
       emit(state.copyWith(status: RecorderStatus.recording));
       await _audioRepository.startRecording();
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         state.copyWith(
           status: RecorderStatus.failure,
@@ -55,7 +71,7 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
           ),
         );
       }
-    } catch (e) {
+    } on Object catch (e) {
       emit(
         state.copyWith(
           status: RecorderStatus.failure,

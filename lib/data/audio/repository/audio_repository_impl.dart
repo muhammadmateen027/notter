@@ -1,41 +1,66 @@
-import 'package:notter/data/audio/datasource/audio_local_datasource.dart';
+import 'dart:async';
+
+import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 class AudioRepositoryImpl implements AudioRepository {
   AudioRepositoryImpl({
-    required AudioLocalDataSource dataSource,
     Uuid? uuid,
-  }) : _dataSource = dataSource,
-       _uuid = uuid ?? const Uuid();
+  }) : _uuid = uuid ?? const Uuid(),
+       _service = FlutterBackgroundService();
 
-  final AudioLocalDataSource _dataSource;
   final Uuid _uuid;
+  final FlutterBackgroundService _service;
 
   AudioRecording? _currentRecording;
-  final List<AudioRecording> _recordings =
-      []; // Temporary in-memory storage for now
 
   @override
   Future<void> startRecording() async {
-    final String id = _uuid.v4();
-    final fileName = 'recording_$id';
+    final id = _uuid.v4();
+    // Start foreground service if not running
+    if (!(await _service.isRunning())) {
+      await _service.startService();
+    }
 
-    await _dataSource.startRecording(fileName);
+    final docDir = await getApplicationDocumentsDirectory();
+    final fileName = 'recording_$id.m4a';
+    final filePath = '${docDir.path}/$fileName';
 
     _currentRecording = AudioRecording(
       id: id,
-      filePath: '', // Will be updated on stop
+      filePath: filePath,
       startTime: DateTime.now(),
     );
+
+    // Give service a moment to start before sending event
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    _service.invoke('startRecording', {'filePath': filePath});
   }
 
   @override
   Future<AudioRecording?> stopRecording() async {
-    final filePath = await _dataSource.stopRecording();
+    if (_currentRecording == null) return null;
 
-    if (filePath != null && _currentRecording != null) {
+    final completer = Completer<String?>();
+
+    // Listen for the stop event from background service
+    StreamSubscription<Map<String, dynamic>?>? subscription;
+    subscription = _service.on('recordingStopped').listen((event) {
+      final filePath = event?['filePath'] as String?;
+      if (!completer.isCompleted) {
+        completer.complete(filePath);
+      }
+      unawaited(subscription?.cancel());
+    });
+
+    _service.invoke('stopRecording');
+
+    final filePath = await completer.future;
+
+    if (filePath != null) {
       final endTime = DateTime.now();
       final duration = endTime.difference(_currentRecording!.startTime);
 
@@ -45,25 +70,10 @@ class AudioRepositoryImpl implements AudioRepository {
         duration: duration,
       );
 
-      _recordings.add(completedRecording);
       _currentRecording = null;
 
       return completedRecording;
     }
     return null;
-  }
-
-  @override
-  Future<List<AudioRecording>> getRecordings() async {
-    return _recordings;
-  }
-
-  @override
-  Future<void> deleteRecording(String id) async {
-    final recordIndex = _recordings.indexWhere((r) => r.id == id);
-    if (recordIndex != -1) {
-      // TODO: Delete actual file from device storage
-      _recordings.removeAt(recordIndex);
-    }
   }
 }
