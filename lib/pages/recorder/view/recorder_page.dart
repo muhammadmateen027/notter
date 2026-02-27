@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
 import 'package:notter/pages/recorder/bloc/recorder_bloc.dart';
+import 'package:notter/pages/settings/view/settings_page.dart';
 
 class RecorderPage extends StatelessWidget {
   const RecorderPage({super.key});
@@ -32,8 +33,12 @@ class RecorderView extends StatelessWidget {
         title: const Text('Notter'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded),
-            onPressed: () {},
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => const SettingsPage()),
+              );
+            },
           ),
         ],
       ),

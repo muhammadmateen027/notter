@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
@@ -75,5 +76,40 @@ class AudioRepositoryImpl implements AudioRepository {
       return completedRecording;
     }
     return null;
+  }
+
+  @override
+  Future<List<AudioRecording>> getRecordings() async {
+    final docDir = await getApplicationDocumentsDirectory();
+    final files = docDir.listSync();
+
+    final recordings = <AudioRecording>[];
+    for (final file in files) {
+      if (file is File && file.path.endsWith('.m4a')) {
+        final stat = file.statSync();
+        recordings.add(
+          AudioRecording(
+            id: file.path.split('/').last,
+            filePath: file.path,
+            startTime: stat.modified.isBefore(stat.changed)
+                ? stat.modified
+                : stat.changed,
+            endTime: stat.modified,
+          ),
+        );
+      }
+    }
+
+    // Sort by most recent
+    recordings.sort((a, b) => b.startTime.compareTo(a.startTime));
+    return recordings;
+  }
+
+  @override
+  Future<void> deleteRecording(String filePath) async {
+    final file = File(filePath);
+    if (file.existsSync()) {
+      await file.delete();
+    }
   }
 }

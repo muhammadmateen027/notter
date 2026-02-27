@@ -71,6 +71,9 @@ Future<void> onStart(ServiceInstance service) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (service is AndroidServiceInstance) {
+    // Immediately set as foreground to satisfy microphone requirements
+    await service.setAsForegroundService();
+
     service.on('setAsForeground').listen((event) async {
       await service.setAsForegroundService();
     });
@@ -94,15 +97,22 @@ Future<void> onStart(ServiceInstance service) async {
     if (filePath == null) return;
 
     try {
+      if (service is AndroidServiceInstance) {
+        // Ensure we are in foreground mode before accessing mic
+        final isForeground = await service.isForegroundService();
+        if (!isForeground) {
+          await service.setAsForegroundService();
+        }
+
+        await service.setForegroundNotificationInfo(
+          title: 'Recording Active',
+          content: 'Keep talking! Notter is capturing your voice.',
+        );
+      }
+
       await audioDataSource.startRecordingWithRawPath(filePath);
       isRecording = true;
 
-      if (service is AndroidServiceInstance) {
-        await service.setForegroundNotificationInfo(
-          title: 'Recording Active',
-          content: 'Notter is capturing audio...',
-        );
-      }
       service.invoke('recordingStatus', {'isRecording': true});
     } on Object catch (e) {
       service.invoke('recordingError', {'error': e.toString()});
@@ -115,12 +125,25 @@ Future<void> onStart(ServiceInstance service) async {
       isRecording = false;
 
       if (service is AndroidServiceInstance) {
-        await service.setAsBackgroundService();
+        // Keep the notification but update text or move to background
+        await service.setForegroundNotificationInfo(
+          title: 'Notter',
+          content: 'Session stopped',
+        );
+        // Optional: Stay in foreground for a bit or move to background
+        // await service.setAsBackgroundService();
       }
 
       service.invoke('recordingStopped', {'filePath': filePath});
     } on Object catch (e) {
       service.invoke('recordingError', {'error': e.toString()});
+    }
+  });
+
+  // Keep-alive heartbeat logging (visible in adb logcat)
+  Timer.periodic(const Duration(seconds: 30), (timer) {
+    if (service is AndroidServiceInstance) {
+      debugPrint('Background Service Running - Recording: $isRecording');
     }
   });
 }
