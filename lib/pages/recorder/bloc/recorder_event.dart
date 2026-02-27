@@ -10,3 +10,15 @@ sealed class RecorderEvent extends Equatable {
 class RecorderStarted extends RecorderEvent {}
 
 class RecorderStopped extends RecorderEvent {}
+
+class RecorderTypeToggled extends RecorderEvent {
+  const RecorderTypeToggled(this.type);
+  final AnalysisType type;
+
+  @override
+  List<Object?> get props => [type];
+}
+
+class RecorderSendRequested extends RecorderEvent {}
+
+class RecorderReset extends RecorderEvent {}

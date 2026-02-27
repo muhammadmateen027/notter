@@ -17,6 +17,9 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
        super(const RecorderState()) {
     on<RecorderStarted>(_onRecorderStarted);
     on<RecorderStopped>(_onRecorderStopped);
+    on<RecorderTypeToggled>(_onTypeToggled);
+    on<RecorderSendRequested>(_onSendRequested);
+    on<RecorderReset>(_onReset);
   }
 
   final AudioRepository _audioRepository;
@@ -42,7 +45,11 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
       await Permission.notification.request();
 
       emit(
-        state.copyWith(status: RecorderStatus.recording, clearTranscript: true),
+        state.copyWith(
+          status: RecorderStatus.recording,
+          clearResults: true,
+          clearError: true,
+        ),
       );
       await _audioRepository.startRecording();
     } on Object catch (e) {
@@ -72,33 +79,13 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         return;
       }
 
-      // Show transcribing status while we process with Gemini
+      // Stop → user manually picks types and taps Send
       emit(
         state.copyWith(
-          status: RecorderStatus.transcribing,
+          status: RecorderStatus.stopped,
           lastRecording: recording,
         ),
       );
-
-      try {
-        final transcript = await _transcriptionRepository.transcribe(
-          recording.filePath,
-        );
-        emit(
-          state.copyWith(
-            status: RecorderStatus.success,
-            transcript: transcript,
-          ),
-        );
-      } on TranscriptionException catch (e) {
-        // Transcription failed but the file was saved — don't lose the recording
-        emit(
-          state.copyWith(
-            status: RecorderStatus.success,
-            errorMessage: 'Transcription failed: ${e.message}',
-          ),
-        );
-      }
     } on Object catch (e) {
       emit(
         state.copyWith(
@@ -107,5 +94,69 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         ),
       );
     }
+  }
+
+  void _onTypeToggled(
+    RecorderTypeToggled event,
+    Emitter<RecorderState> emit,
+  ) {
+    final updated = Set<AnalysisType>.from(state.selectedTypes);
+    if (updated.contains(event.type)) {
+      updated.remove(event.type);
+    } else {
+      updated.add(event.type);
+    }
+    emit(state.copyWith(selectedTypes: updated));
+  }
+
+  Future<void> _onSendRequested(
+    RecorderSendRequested event,
+    Emitter<RecorderState> emit,
+  ) async {
+    final recording = state.lastRecording;
+    if (recording == null || state.selectedTypes.isEmpty) return;
+
+    emit(state.copyWith(status: RecorderStatus.sending, clearResults: true));
+
+    try {
+      // Run all selected analyses in parallel
+      final results = await Future.wait(
+        state.selectedTypes.map(
+          (type) => _transcriptionRepository.analyze(recording.filePath, type),
+        ),
+      );
+
+      emit(
+        state.copyWith(
+          status: RecorderStatus.success,
+          results: results,
+          clearError: true,
+        ),
+      );
+    } on TranscriptionException catch (e) {
+      emit(
+        state.copyWith(
+          status: RecorderStatus.stopped,
+          errorMessage: 'Analysis failed: ${e.message}',
+        ),
+      );
+    } on Object catch (e) {
+      emit(
+        state.copyWith(
+          status: RecorderStatus.stopped,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
+  }
+
+  void _onReset(RecorderReset event, Emitter<RecorderState> emit) {
+    emit(
+      state.copyWith(
+        status: RecorderStatus.initial,
+        clearResults: true,
+        clearError: true,
+      ),
+    );
   }
 }

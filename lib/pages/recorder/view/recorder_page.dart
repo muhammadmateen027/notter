@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,9 @@ import 'package:notter/domain/transcription/transcription_repository.dart';
 import 'package:notter/pages/recorder/bloc/recorder_bloc.dart';
 import 'package:notter/pages/settings/view/settings_page.dart';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Entry point — provides BLoC and wraps the main shell
+// ─────────────────────────────────────────────────────────────────────────────
 class RecorderPage extends StatelessWidget {
   const RecorderPage({super.key});
 
@@ -19,11 +23,215 @@ class RecorderPage extends StatelessWidget {
         audioRepository: context.read<AudioRepository>(),
         transcriptionRepository: context.read<TranscriptionRepository>(),
       ),
-      child: const RecorderView(),
+      child: const _MainShell(),
     );
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Main shell — bottom nav + IndexedStack body
+// ─────────────────────────────────────────────────────────────────────────────
+class _MainShell extends StatefulWidget {
+  const _MainShell();
+
+  @override
+  State<_MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<_MainShell> {
+  int _selectedIndex = 1; // 0=History | 1=Recorder | 2=Settings
+
+  static const _pages = [
+    _HistoryPlaceholderView(),
+    RecorderView(),
+    SettingsPage(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      extendBody: true,
+      body: IndexedStack(index: _selectedIndex, children: _pages),
+      bottomNavigationBar: _BottomBar(
+        selectedIndex: _selectedIndex,
+        onTap: (i) => setState(() => _selectedIndex = i),
+        isDark: isDark,
+        colorScheme: colorScheme,
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Glass bottom bar
+// ─────────────────────────────────────────────────────────────────────────────
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.selectedIndex,
+    required this.onTap,
+    required this.isDark,
+    required this.colorScheme,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+  final bool isDark;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RecorderBloc, RecorderState>(
+      builder: (context, state) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                height: 72,
+                decoration: BoxDecoration(
+                  color: (isDark ? Colors.white : Colors.black).withValues(
+                    alpha: 0.08,
+                  ),
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(
+                    color: (isDark ? Colors.white : Colors.black).withValues(
+                      alpha: 0.1,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.history_rounded,
+                        label: 'History',
+                        selected: selectedIndex == 0,
+                        onTap: () => onTap(0),
+                        colorScheme: colorScheme,
+                      ),
+                    ),
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.home_rounded,
+                        label: 'Home',
+                        selected: selectedIndex == 1,
+                        onTap: () => onTap(1),
+                        colorScheme: colorScheme,
+                      ),
+                    ),
+                    Expanded(
+                      child: _NavItem(
+                        icon: Icons.settings_rounded,
+                        label: 'Settings',
+                        selected: selectedIndex == 2,
+                        onTap: () => onTap(2),
+                        colorScheme: colorScheme,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.colorScheme,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const StadiumBorder(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: selected
+                ? colorScheme.primary
+                : colorScheme.onSurface.withValues(alpha: 0.4),
+            size: 24,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected
+                  ? colorScheme.primary
+                  : colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// History placeholder
+// ─────────────────────────────────────────────────────────────────────────────
+class _HistoryPlaceholderView extends StatelessWidget {
+  const _HistoryPlaceholderView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.history_rounded,
+              size: 64,
+              color: colorScheme.primary.withValues(alpha: 0.35),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'History',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your recordings will appear here.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurface.withValues(alpha: 0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Recorder View
+// ─────────────────────────────────────────────────────────────────────────────
 class RecorderView extends StatelessWidget {
   const RecorderView({super.key});
 
@@ -35,20 +243,10 @@ class RecorderView extends StatelessWidget {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Notter'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_rounded),
-            onPressed: () {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (context) => const SettingsPage()),
-              );
-            },
-          ),
-        ],
       ),
       body: Stack(
         children: [
-          // Background Gradient
+          // Background gradient
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
@@ -56,46 +254,44 @@ class RecorderView extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    colorScheme.primary.withOpacity(0.2),
+                    colorScheme.primary.withValues(alpha: 0.15),
                     colorScheme.surface,
-                    colorScheme.secondary.withOpacity(0.1),
+                    colorScheme.secondary.withValues(alpha: 0.08),
                   ],
                 ),
               ),
             ),
           ),
-          // Decorative circles
+          // Decorative orb top-right
           Positioned(
-            top: -50,
-            right: -50,
+            top: -60,
+            right: -60,
             child: Container(
-              width: 200,
-              height: 200,
+              width: 220,
+              height: 220,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: colorScheme.primary.withOpacity(0.3),
+                color: colorScheme.primary.withValues(alpha: 0.18),
               ),
             ),
           ),
+          // Decorative orb bottom-left
           Positioned(
-            bottom: 100,
-            left: -30,
+            bottom: 120,
+            left: -40,
             child: Container(
-              width: 150,
-              height: 150,
+              width: 160,
+              height: 160,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: colorScheme.secondary.withOpacity(0.2),
+                color: colorScheme.secondary.withValues(alpha: 0.14),
               ),
             ),
           ),
-          // Main content
           SafeArea(
             child: BlocConsumer<RecorderBloc, RecorderState>(
               listener: (context, state) {
-                if (state.status == RecorderStatus.failure ||
-                    (state.status == RecorderStatus.success &&
-                        state.errorMessage != null)) {
+                if (state.errorMessage != null) {
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
@@ -104,156 +300,34 @@ class RecorderView extends StatelessWidget {
                         backgroundColor: state.status == RecorderStatus.failure
                             ? colorScheme.error
                             : colorScheme.tertiary,
-                        content: Text(
-                          state.errorMessage ?? 'An error occurred',
-                        ),
+                        content: Text(state.errorMessage!),
                       ),
                     );
                 }
               },
               builder: (context, state) {
-                final isRecording = state.status == RecorderStatus.recording;
-                final isTranscribing =
-                    state.status == RecorderStatus.transcribing;
-                final hasTranscript =
-                    state.status == RecorderStatus.success &&
-                    state.transcript != null;
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                  child: Column(
-                    children: [
-                      const Spacer(),
-                      // Glassmorphic status card
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(32),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(32),
-                            decoration: GlassStyles.glass(context: context),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  isRecording
-                                      ? Icons.mic_rounded
-                                      : isTranscribing
-                                      ? Icons.auto_awesome_rounded
-                                      : Icons.mic_none_rounded,
-                                  size: 64,
-                                  color: isRecording
-                                      ? colorScheme.error
-                                      : colorScheme.primary,
-                                ),
-                                const SizedBox(height: 24),
-                                Text(
-                                  isRecording
-                                      ? 'Capturing Audio...'
-                                      : isTranscribing
-                                      ? 'Transcribing...'
-                                      : hasTranscript
-                                      ? 'Transcript Ready'
-                                      : 'Ready to Record',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  isRecording
-                                      ? 'Your voice is being saved in high fidelity'
-                                      : isTranscribing
-                                      ? 'Gemini AI is reading your recording...'
-                                      : hasTranscript
-                                      ? 'Review your notes below'
-                                      : 'Tap the button below to start your session',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withOpacity(0.7),
-                                      ),
-                                ),
-                                if (isRecording) ...[
-                                  const SizedBox(height: 32),
-                                  const _RecordingPulse(),
-                                ],
-                                if (isTranscribing) ...[
-                                  const SizedBox(height: 32),
-                                  CircularProgressIndicator(
-                                    color: colorScheme.primary,
-                                    strokeWidth: 2,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          _StatusCard(state: state),
+                          const SizedBox(height: 24),
+                          _AnalysisChipsSection(state: state),
+                          const SizedBox(height: 20),
+                          if (state.status == RecorderStatus.stopped)
+                            _SendButton(canSend: state.canSend),
+                          if (state.status == RecorderStatus.success &&
+                              state.results.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            _ResultsSection(results: state.results),
+                          ],
+                          const SizedBox(height: 120),
+                        ]),
                       ),
-
-                      // Transcript Card
-                      if (hasTranscript) ...[
-                        const SizedBox(height: 16),
-                        _TranscriptCard(transcript: state.transcript!),
-                      ],
-
-                      const Spacer(),
-
-                      // Control button (hidden during transcription)
-                      if (!isTranscribing)
-                        Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    (isRecording
-                                            ? colorScheme.error
-                                            : colorScheme.primary)
-                                        .withOpacity(0.3),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            onPressed: () {
-                              if (isRecording) {
-                                context.read<RecorderBloc>().add(
-                                  RecorderStopped(),
-                                );
-                              } else {
-                                context.read<RecorderBloc>().add(
-                                  RecorderStarted(),
-                                );
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              shape: const CircleBorder(),
-                              backgroundColor: isRecording
-                                  ? colorScheme.error
-                                  : colorScheme.primary,
-                              foregroundColor: Colors.white,
-                              padding: EdgeInsets.zero,
-                            ),
-                            child: Icon(
-                              isRecording
-                                  ? Icons.stop_rounded
-                                  : Icons.play_arrow_rounded,
-                              size: 40,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 48),
-                    ],
-                  ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -264,10 +338,500 @@ class RecorderView extends StatelessWidget {
   }
 }
 
-class _TranscriptCard extends StatelessWidget {
-  const _TranscriptCard({required this.transcript});
+// ─────────────────────────────────────────────────────────────────────────────
+// Main Record Button (Inside page)
+// ─────────────────────────────────────────────────────────────────────────────
+class _MainRecordButton extends StatelessWidget {
+  const _MainRecordButton();
 
-  final String transcript;
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RecorderBloc, RecorderState>(
+      builder: (context, state) {
+        final colorScheme = Theme.of(context).colorScheme;
+        final isRecording = state.status == RecorderStatus.recording;
+        final isStopped = state.status == RecorderStatus.stopped;
+        final isSending = state.status == RecorderStatus.sending;
+
+        final color = isRecording ? colorScheme.error : colorScheme.primary;
+
+        return GestureDetector(
+          onTap: isSending
+              ? null
+              : () {
+                  if (isRecording) {
+                    context.read<RecorderBloc>().add(RecorderStopped());
+                  } else if (state.status == RecorderStatus.initial ||
+                      state.status == RecorderStatus.success ||
+                      state.status == RecorderStatus.failure) {
+                    context.read<RecorderBloc>().add(RecorderStarted());
+                  }
+                },
+          child: Opacity(
+            opacity: isSending ? 0.4 : 1.0,
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color,
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.4),
+                    blurRadius: 20,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+              child: Icon(
+                isRecording
+                    ? Icons.stop_rounded
+                    : isStopped
+                    ? Icons.fiber_manual_record_rounded
+                    : Icons.mic_rounded,
+                color: Colors.white,
+                size: 38,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Status card
+// ─────────────────────────────────────────────────────────────────────────────
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.state});
+  final RecorderState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isRecording = state.status == RecorderStatus.recording;
+    final isStopped = state.status == RecorderStatus.stopped;
+    final isSending = state.status == RecorderStatus.sending;
+    final isSuccess = state.status == RecorderStatus.success;
+
+    final String statusTitle;
+    final String statusSubtitle;
+    final IconData statusIcon;
+
+    if (isRecording) {
+      statusTitle = 'Recording...';
+      statusSubtitle = 'Your voice is being captured';
+      statusIcon = Icons.mic_rounded;
+    } else if (isStopped) {
+      statusTitle = 'Recording Complete';
+      statusSubtitle = 'Select type(s) and tap Send';
+      statusIcon = Icons.check_circle_outline_rounded;
+    } else if (isSending) {
+      statusTitle = 'Analysing...';
+      statusSubtitle = 'Gemini AI is processing your audio';
+      statusIcon = Icons.auto_awesome_rounded;
+    } else if (isSuccess) {
+      statusTitle = 'Done!';
+      statusSubtitle = 'Your results are ready below';
+      statusIcon = Icons.task_alt_rounded;
+    } else {
+      statusTitle = 'Ready to Record';
+      statusSubtitle = 'Select analysis type, then tap the mic';
+      statusIcon = Icons.mic_none_rounded;
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(28),
+          decoration: GlassStyles.glass(context: context),
+          child: Column(
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Icon(
+                  statusIcon,
+                  key: ValueKey(statusIcon),
+                  size: 60,
+                  color: isRecording ? colorScheme.error : colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                statusTitle,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                statusSubtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              if (isRecording) ...[
+                const SizedBox(height: 24),
+                const _WaveformPulse(),
+              ],
+              if (isSending) ...[
+                const SizedBox(height: 24),
+                LinearProgressIndicator(
+                  borderRadius: BorderRadius.circular(8),
+                  color: colorScheme.primary,
+                  backgroundColor: colorScheme.primary.withValues(alpha: 0.15),
+                ),
+              ],
+              const SizedBox(height: 32),
+              const _MainRecordButton(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Analysis type chips section
+// ─────────────────────────────────────────────────────────────────────────────
+class _AnalysisChipsSection extends StatelessWidget {
+  const _AnalysisChipsSection({required this.state});
+  final RecorderState state;
+
+  static const Map<AnalysisType, IconData> _chipIcons = {
+    AnalysisType.transcript: Icons.text_snippet_outlined,
+    AnalysisType.notesAndTodo: Icons.sticky_note_2_outlined,
+    AnalysisType.tasks: Icons.checklist_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isBusy = state.status == RecorderStatus.sending;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'ANALYSIS TYPE',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            letterSpacing: 1.4,
+            color: colorScheme.onSurface.withValues(alpha: 0.5),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: AnalysisType.values.map((type) {
+            final selected = state.selectedTypes.contains(type);
+            return _AnalysisChip(
+              type: type,
+              icon: _chipIcons[type]!,
+              selected: selected,
+              disabled: isBusy,
+              onTap: () => _showChipContext(context, type, selected),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  void _showChipContext(
+    BuildContext context,
+    AnalysisType type,
+    bool alreadySelected,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final bloc = context.read<RecorderBloc>();
+
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (ctx) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colorScheme.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        _chipIcons[type]!,
+                        color: colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      type.label,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  type.description,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      bloc.add(RecorderTypeToggled(type));
+                      Navigator.pop(ctx);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: alreadySelected
+                          ? colorScheme.error
+                          : colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      alreadySelected ? 'Deselect' : 'Select',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AnalysisChip extends StatelessWidget {
+  const _AnalysisChip({
+    required this.type,
+    required this.icon,
+    required this.selected,
+    required this.disabled,
+    required this.onTap,
+  });
+
+  final AnalysisType type;
+  final IconData icon;
+  final bool selected;
+  final bool disabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: selected
+            ? colorScheme.primary
+            : colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(50),
+        border: Border.all(
+          color: selected
+              ? colorScheme.primary
+              : colorScheme.primary.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: colorScheme.primary.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  spreadRadius: 1,
+                ),
+              ]
+            : [],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(50),
+          onTap: disabled ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? Colors.white : colorScheme.primary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  type.label,
+                  style: TextStyle(
+                    color: selected ? Colors.white : colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.check_rounded,
+                    size: 14,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Send Button
+// ─────────────────────────────────────────────────────────────────────────────
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.canSend});
+  final bool canSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: canSend
+                  ? [
+                      BoxShadow(
+                        color: colorScheme.primary.withValues(alpha: 0.35),
+                        blurRadius: 20,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : [],
+            ),
+            child: FilledButton.icon(
+              onPressed: canSend
+                  ? () => context.read<RecorderBloc>().add(
+                      RecorderSendRequested(),
+                    )
+                  : null,
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                backgroundColor: colorScheme.primary,
+                disabledBackgroundColor: colorScheme.primary.withValues(
+                  alpha: 0.3,
+                ),
+              ),
+              icon: const Icon(Icons.send_rounded, size: 20),
+              label: Text(
+                canSend ? 'Send for Analysis' : 'Select at least one type',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: () => context.read<RecorderBloc>().add(RecorderReset()),
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          label: const Text('Record Again'),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Results section
+// ─────────────────────────────────────────────────────────────────────────────
+class _ResultsSection extends StatelessWidget {
+  const _ResultsSection({required this.results});
+  final List<AnalysisResult> results;
+
+  static const Map<AnalysisType, IconData> _icons = {
+    AnalysisType.transcript: Icons.text_snippet_outlined,
+    AnalysisType.notesAndTodo: Icons.sticky_note_2_outlined,
+    AnalysisType.tasks: Icons.checklist_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: results
+          .map(
+            (r) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _ResultCard(result: r, icon: _icons[r.type]!),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class _ResultCard extends StatefulWidget {
+  const _ResultCard({required this.result, required this.icon});
+  final AnalysisResult result;
+  final IconData icon;
+
+  @override
+  State<_ResultCard> createState() => _ResultCardState();
+}
+
+class _ResultCardState extends State<_ResultCard> {
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {
@@ -278,63 +842,82 @@ class _TranscriptCard extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
         child: Container(
-          constraints: const BoxConstraints(maxHeight: 260),
           decoration: GlassStyles.glass(context: context, opacity: 0.08),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.text_snippet_outlined,
-                      size: 16,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'TRANSCRIPT',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
+              // Header
+              InkWell(
+                onTap: () => setState(() => _expanded = !_expanded),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      tooltip: 'Copy transcript',
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: transcript),
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Transcript copied!'),
-                              duration: Duration(seconds: 2),
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          widget.result.type.label.toUpperCase(),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.1,
+                              ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        tooltip: 'Copy',
+                        onPressed: () async {
+                          await _copyToClipboard(
+                            context,
+                            widget.result.content,
                           );
-                        }
-                      },
-                    ),
-                  ],
+                        },
+                      ),
+                      Icon(
+                        _expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        size: 20,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    transcript,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      height: 1.6,
+              // Body
+              AnimatedCrossFade(
+                duration: const Duration(milliseconds: 250),
+                crossFadeState: _expanded
+                    ? CrossFadeState.showFirst
+                    : CrossFadeState.showSecond,
+                firstChild: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      widget.result.content,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(height: 1.65),
                     ),
                   ),
                 ),
+                secondChild: const SizedBox.shrink(),
               ),
             ],
           ),
@@ -342,16 +925,32 @@ class _TranscriptCard extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _copyToClipboard(BuildContext context, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${widget.result.type.label} copied!'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 }
 
-class _RecordingPulse extends StatefulWidget {
-  const _RecordingPulse();
+// ─────────────────────────────────────────────────────────────────────────────
+// Animated waveform pulse during recording
+// ─────────────────────────────────────────────────────────────────────────────
+class _WaveformPulse extends StatefulWidget {
+  const _WaveformPulse();
 
   @override
-  State<_RecordingPulse> createState() => _RecordingPulseState();
+  State<_WaveformPulse> createState() => _WaveformPulseState();
 }
 
-class _RecordingPulseState extends State<_RecordingPulse>
+class _WaveformPulseState extends State<_WaveformPulse>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
@@ -360,8 +959,8 @@ class _RecordingPulseState extends State<_RecordingPulse>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat();
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
   }
 
   @override
@@ -372,23 +971,28 @@ class _RecordingPulseState extends State<_RecordingPulse>
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) {
-        return Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.red.withOpacity(1.0 - _controller.value),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.red.withOpacity(0.5),
-                blurRadius: 20 * _controller.value,
-                spreadRadius: 10 * _controller.value,
+      builder: (context, _) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(7, (i) {
+            final phase = (i / 7 + _controller.value) % 1.0;
+            final height = 6.0 + 20.0 * (0.5 - (phase - 0.5).abs()) * 2;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 100),
+                width: 5,
+                height: height,
+                decoration: BoxDecoration(
+                  color: colorScheme.error.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ],
-          ),
+            );
+          }),
         );
       },
     );
