@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:notter/counter/counter.dart';
 import 'package:notter/l10n/l10n.dart';
+import 'package:notter/pages/recorder/view/recorder_page.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -16,7 +16,7 @@ class App extends StatelessWidget {
       ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const CounterPage(),
+      home: const RecorderPage(),
     );
   }
 }
