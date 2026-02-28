@@ -6,14 +6,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:notter/domain/history/repository/history_repository.dart';
 import 'package:notter/domain/transcription/transcription_repository.dart';
+import 'package:notter/l10n/l10n.dart';
+import 'package:notter/pages/history/view/history_page.dart';
 import 'package:notter/pages/recorder/bloc/recorder_bloc.dart';
 import 'package:notter/pages/settings/view/settings_page.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Entry point — provides BLoC and wraps the main shell
 // ─────────────────────────────────────────────────────────────────────────────
+/// Main page for the recorder, which hosts the [RecorderView].
 class RecorderPage extends StatelessWidget {
+  /// Creates a new instance of [RecorderPage].
   const RecorderPage({super.key});
 
   @override
@@ -22,6 +27,7 @@ class RecorderPage extends StatelessWidget {
       create: (context) => RecorderBloc(
         audioRepository: context.read<AudioRepository>(),
         transcriptionRepository: context.read<TranscriptionRepository>(),
+        historyRepository: context.read<HistoryRepository>(),
       ),
       child: const _MainShell(),
     );
@@ -41,8 +47,8 @@ class _MainShell extends StatefulWidget {
 class _MainShellState extends State<_MainShell> {
   int _selectedIndex = 1; // 0=History | 1=Recorder | 2=Settings
 
-  static const _pages = [
-    _HistoryPlaceholderView(),
+  static const List<Widget> _pages = [
+    HistoryPage(),
     RecorderView(),
     SettingsPage(),
   ];
@@ -109,7 +115,7 @@ class _BottomBar extends StatelessWidget {
                     Expanded(
                       child: _NavItem(
                         icon: Icons.history_rounded,
-                        label: 'History',
+                        label: context.l10n.historyTitle,
                         selected: selectedIndex == 0,
                         onTap: () => onTap(0),
                         colorScheme: colorScheme,
@@ -118,7 +124,7 @@ class _BottomBar extends StatelessWidget {
                     Expanded(
                       child: _NavItem(
                         icon: Icons.home_rounded,
-                        label: 'Home',
+                        label: context.l10n.homeTitle,
                         selected: selectedIndex == 1,
                         onTap: () => onTap(1),
                         colorScheme: colorScheme,
@@ -127,7 +133,7 @@ class _BottomBar extends StatelessWidget {
                     Expanded(
                       child: _NavItem(
                         icon: Icons.settings_rounded,
-                        label: 'Settings',
+                        label: context.l10n.settingsTitle,
                         selected: selectedIndex == 2,
                         onTap: () => onTap(2),
                         colorScheme: colorScheme,
@@ -192,47 +198,11 @@ class _NavItem extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// History placeholder
-// ─────────────────────────────────────────────────────────────────────────────
-class _HistoryPlaceholderView extends StatelessWidget {
-  const _HistoryPlaceholderView();
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.history_rounded,
-              size: 64,
-              color: colorScheme.primary.withValues(alpha: 0.35),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'History',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Your recordings will appear here.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Recorder View
 // ─────────────────────────────────────────────────────────────────────────────
+/// The main view for the audio recorder and analysis status.
 class RecorderView extends StatelessWidget {
+  /// Creates a new instance of [RecorderView].
   const RecorderView({super.key});
 
   @override
@@ -242,13 +212,13 @@ class RecorderView extends StatelessWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Notter'),
+        title: Text(context.l10n.appTitle),
       ),
       body: Stack(
         children: [
           // Background gradient
           Positioned.fill(
-            child: Container(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -266,32 +236,39 @@ class RecorderView extends StatelessWidget {
           Positioned(
             top: -60,
             right: -60,
-            child: Container(
-              width: 220,
-              height: 220,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: colorScheme.primary.withValues(alpha: 0.18),
               ),
+              child: const SizedBox(width: 220, height: 220),
             ),
           ),
           // Decorative orb bottom-left
           Positioned(
             bottom: 120,
             left: -40,
-            child: Container(
-              width: 160,
-              height: 160,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: colorScheme.secondary.withValues(alpha: 0.14),
               ),
+              child: const SizedBox(width: 160, height: 160),
             ),
           ),
           SafeArea(
             child: BlocConsumer<RecorderBloc, RecorderState>(
               listener: (context, state) {
                 if (state.errorMessage != null) {
+                  final String message;
+                  if (state.errorMessage == 'microphonePermissionDenied') {
+                    message = context.l10n.microphonePermissionDenied;
+                  } else if (state.errorMessage == 'failedToSaveRecording') {
+                    message = context.l10n.failedToSaveRecording;
+                  } else {
+                    message = context.l10n.analysisFailed(state.errorMessage!);
+                  }
+
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
@@ -300,7 +277,7 @@ class RecorderView extends StatelessWidget {
                         backgroundColor: state.status == RecorderStatus.failure
                             ? colorScheme.error
                             : colorScheme.tertiary,
-                        content: Text(state.errorMessage!),
+                        content: Text(message),
                       ),
                     );
                 }
@@ -313,7 +290,7 @@ class RecorderView extends StatelessWidget {
                       sliver: SliverList(
                         delegate: SliverChildListDelegate([
                           _StatusCard(state: state),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 32),
                           _AnalysisChipsSection(state: state),
                           const SizedBox(height: 20),
                           if (state.status == RecorderStatus.stopped)
@@ -360,11 +337,11 @@ class _MainRecordButton extends StatelessWidget {
               ? null
               : () {
                   if (isRecording) {
-                    context.read<RecorderBloc>().add(RecorderStopped());
+                    context.read<RecorderBloc>().add(const RecorderStopped());
                   } else if (state.status == RecorderStatus.initial ||
                       state.status == RecorderStatus.success ||
                       state.status == RecorderStatus.failure) {
-                    context.read<RecorderBloc>().add(RecorderStarted());
+                    context.read<RecorderBloc>().add(const RecorderStarted());
                   }
                 },
           child: Opacity(
@@ -420,24 +397,24 @@ class _StatusCard extends StatelessWidget {
     final IconData statusIcon;
 
     if (isRecording) {
-      statusTitle = 'Recording...';
-      statusSubtitle = 'Your voice is being captured';
+      statusTitle = context.l10n.recordingStatusRecording;
+      statusSubtitle = context.l10n.recordingStatusSubtitle;
       statusIcon = Icons.mic_rounded;
     } else if (isStopped) {
-      statusTitle = 'Recording Complete';
-      statusSubtitle = 'Select type(s) and tap Send';
+      statusTitle = context.l10n.recordingComplete;
+      statusSubtitle = context.l10n.recordingCompleteSubtitle;
       statusIcon = Icons.check_circle_outline_rounded;
     } else if (isSending) {
-      statusTitle = 'Analysing...';
-      statusSubtitle = 'Gemini AI is processing your audio';
+      statusTitle = context.l10n.analysingStatus;
+      statusSubtitle = context.l10n.analysingSubtitle;
       statusIcon = Icons.auto_awesome_rounded;
     } else if (isSuccess) {
-      statusTitle = 'Done!';
-      statusSubtitle = 'Your results are ready below';
+      statusTitle = context.l10n.doneStatus;
+      statusSubtitle = context.l10n.doneSubtitle;
       statusIcon = Icons.task_alt_rounded;
     } else {
-      statusTitle = 'Ready to Record';
-      statusSubtitle = 'Select analysis type, then tap the mic';
+      statusTitle = context.l10n.readyToRecordStatus;
+      statusSubtitle = context.l10n.readyToRecordSubtitle;
       statusIcon = Icons.mic_none_rounded;
     }
 
@@ -519,7 +496,7 @@ class _AnalysisChipsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'ANALYSIS TYPE',
+          context.l10n.analysisTypeHeader,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             letterSpacing: 1.4,
             color: colorScheme.onSurface.withValues(alpha: 0.5),
@@ -568,33 +545,34 @@ class _AnalysisChipsSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: colorScheme.onSurface.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(2),
                     ),
+                    child: const SizedBox(width: 40, height: 4),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         color: colorScheme.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        _chipIcons[type]!,
-                        color: colorScheme.primary,
-                        size: 22,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Icon(
+                          _chipIcons[type],
+                          color: colorScheme.primary,
+                          size: 22,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      type.label,
+                      type.label(context),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -603,7 +581,7 @@ class _AnalysisChipsSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  type.description,
+                  type.description(context),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurface.withValues(alpha: 0.7),
                     height: 1.5,
@@ -627,7 +605,9 @@ class _AnalysisChipsSection extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      alreadySelected ? 'Deselect' : 'Select',
+                      alreadySelected
+                          ? context.l10n.deselect
+                          : context.l10n.select,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
@@ -703,7 +683,7 @@ class _AnalysisChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  type.label,
+                  type.label(context),
                   style: TextStyle(
                     color: selected ? Colors.white : colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -758,7 +738,7 @@ class _SendButton extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: canSend
                   ? () => context.read<RecorderBloc>().add(
-                      RecorderSendRequested(),
+                      const RecorderSendRequested(),
                     )
                   : null,
               style: FilledButton.styleFrom(
@@ -773,7 +753,9 @@ class _SendButton extends StatelessWidget {
               ),
               icon: const Icon(Icons.send_rounded, size: 20),
               label: Text(
-                canSend ? 'Send for Analysis' : 'Select at least one type',
+                canSend
+                    ? context.l10n.sendForAnalysis
+                    : context.l10n.selectAtLeastOneType,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
@@ -784,9 +766,10 @@ class _SendButton extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         TextButton.icon(
-          onPressed: () => context.read<RecorderBloc>().add(RecorderReset()),
+          onPressed: () =>
+              context.read<RecorderBloc>().add(const RecorderReset()),
           icon: const Icon(Icons.refresh_rounded, size: 16),
-          label: const Text('Record Again'),
+          label: Text(context.l10n.recordAgain),
         ),
       ],
     );
@@ -841,7 +824,7 @@ class _ResultCardState extends State<_ResultCard> {
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-        child: Container(
+        child: DecoratedBox(
           decoration: GlassStyles.glass(context: context, opacity: 0.08),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -868,7 +851,7 @@ class _ResultCardState extends State<_ResultCard> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          widget.result.type.label.toUpperCase(),
+                          widget.result.type.label(context).toUpperCase(),
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
                                 color: colorScheme.primary,
@@ -879,7 +862,7 @@ class _ResultCardState extends State<_ResultCard> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.copy_rounded, size: 18),
-                        tooltip: 'Copy',
+                        tooltip: context.l10n.copyTooltip,
                         onPressed: () async {
                           await _copyToClipboard(
                             context,
@@ -931,7 +914,9 @@ class _ResultCardState extends State<_ResultCard> {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${widget.result.type.label} copied!'),
+          content: Text(
+            context.l10n.copiedFeedback(widget.result.type.label(context)),
+          ),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),
@@ -959,8 +944,10 @@ class _WaveformPulseState extends State<_WaveformPulse>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1500),
+    );
+    unawaited(_controller.repeat());
+    unawaited(_controller.repeat(reverse: true));
   }
 
   @override

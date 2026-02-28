@@ -7,7 +7,10 @@ import 'package:notter/domain/audio/repository/audio_repository.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+/// Implementation of [AudioRepository] using [FlutterBackgroundService] for
+/// recording in the background.
 class AudioRepositoryImpl implements AudioRepository {
+  /// Creates a new instance of [AudioRepositoryImpl].
   AudioRepositoryImpl({
     Uuid? uuid,
   }) : _uuid = uuid ?? const Uuid(),
@@ -43,7 +46,9 @@ class AudioRepositoryImpl implements AudioRepository {
 
   @override
   Future<AudioRecording?> stopRecording() async {
-    if (_currentRecording == null) return null;
+    if (_currentRecording == null) {
+      return null;
+    }
 
     final completer = Completer<String?>();
 

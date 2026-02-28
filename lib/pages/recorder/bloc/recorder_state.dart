@@ -1,8 +1,29 @@
 part of 'recorder_bloc.dart';
 
-enum RecorderStatus { initial, recording, stopped, sending, success, failure }
+/// Status of the recording process.
+enum RecorderStatus {
+  /// Initial state, ready to record.
+  initial,
 
+  /// Currently recording audio.
+  recording,
+
+  /// Recording stopped, waiting for analysis selection.
+  stopped,
+
+  /// Analysis is being performed.
+  sending,
+
+  /// Analysis completed successfully.
+  success,
+
+  /// An error occurred during recording or analysis.
+  failure,
+}
+
+/// Represents the state of the recorder.
 class RecorderState extends Equatable {
+  /// Creates a new instance of [RecorderState].
   const RecorderState({
     this.status = RecorderStatus.initial,
     this.lastRecording,
@@ -11,15 +32,26 @@ class RecorderState extends Equatable {
     this.errorMessage,
   });
 
+  /// The current status of the recorder.
   final RecorderStatus status;
+
+  /// The last audio recording made.
   final AudioRecording? lastRecording;
+
+  /// The set of analysis types selected by the user.
   final Set<AnalysisType> selectedTypes;
+
+  /// The results of the analysis.
   final List<AnalysisResult> results;
+
+  /// An error message if something went wrong.
   final String? errorMessage;
 
+  /// Whether the user can send the recording for analysis.
   bool get canSend =>
       status == RecorderStatus.stopped && selectedTypes.isNotEmpty;
 
+  /// Creates a copy of this state with the given fields replaced.
   RecorderState copyWith({
     RecorderStatus? status,
     AudioRecording? lastRecording,

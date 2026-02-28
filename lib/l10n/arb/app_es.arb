@@ -1,7 +1,71 @@
 {
     "@@locale": "es",
-    "counterAppBarTitle": "Contador",
-    "@counterAppBarTitle": {
-        "description": "Texto mostrado en la AppBar de la página del contador"
-    }
+    "appTitle": "Notter",
+    "historyTitle": "Historial",
+    "homeTitle": "Inicio",
+    "settingsTitle": "Ajustes",
+    "analysesAttached": "{count} análisis adjuntos",
+    "@analysesAttached": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "noRecordingsFound": "No se encontraron grabaciones",
+    "styleAndAppearance": "Estilo y Apariencia",
+    "animationPreview": "Vista previa de animación",
+    "animationPreviewSubtitle": "Así es como la gente ve la grabación de Notter",
+    "developerSavedRecordings": "Desarrollador - Grabaciones guardadas",
+    "recordAgain": "Grabar de nuevo",
+    "copyTooltip": "Copiar",
+    "copiedFeedback": "¡{label} copiado!",
+    "@copiedFeedback": {
+        "placeholders": {
+            "label": {
+                "type": "String"
+            }
+        }
+    },
+    "analysisFailed": "Análisis fallido: {error}",
+    "@analysisFailed": {
+        "placeholders": {
+            "error": {
+                "type": "String"
+            }
+        }
+    },
+    "microphonePermissionDenied": "Permiso de micrófono denegado",
+    "failedToSaveRecording": "Error al guardar la grabación",
+    "themeModeLabel": "Modo de tema",
+    "systemTheme": "Sistema",
+    "lightTheme": "Claro",
+    "darkTheme": "Oscuro",
+    "analysisTypeTranscriptLabel": "Transcripción",
+    "analysisTypeNotesAndTodoLabel": "Notas y Tareas",
+    "analysisTypeTasksLabel": "Tareas",
+    "analysisTypeTranscriptDescription": "Transcripción íntegra de todo lo hablado en la grabación.",
+    "analysisTypeNotesAndTodoDescription": "Notas concisas de la reunión con los puntos clave, seguidas de una lista de tareas agrupadas por orador.",
+    "analysisTypeTasksDescription": "Tareas extraídas de la conversación, con el responsable y el plazo si se mencionan.",
+    "recordingStatusRecording": "Grabando...",
+    "recordingStatusSubtitle": "Tu voz está siendo capturada",
+    "recordingComplete": "Grabación completa",
+    "recordingCompleteSubtitle": "Selecciona el/los tipo(s) y pulsa Enviar",
+    "analysingStatus": "Analizando...",
+    "analysingSubtitle": "Gemini AI está procesando tu audio",
+    "doneStatus": "¡Hecho!",
+    "doneSubtitle": "Tus resultados están listos a continuación",
+    "readyToRecordStatus": "Listo para grabar",
+    "readyToRecordSubtitle": "Selecciona el tipo de análisis y pulsa el micrófono",
+    "analysisTypeHeader": "TIPO DE ANÁLISIS",
+    "deselect": "Deseleccionar",
+    "select": "Seleccionar",
+    "sendForAnalysis": "Enviar para análisis",
+    "selectAtLeastOneType": "Selecciona al menos un tipo",
+    "backgroundServiceChannelName": "Servicio de grabación de audio",
+    "backgroundServiceChannelDescription": "Utilizado para notificaciones del servicio de grabación.",
+    "backgroundServiceInitialContent": "Servicio de grabación",
+    "backgroundServiceActiveTitle": "Grabación activa",
+    "backgroundServiceActiveContent": "¡Sigue hablando! Notter está capturando tu voz.",
+    "backgroundServiceStoppedContent": "Sesión detenida"
 }

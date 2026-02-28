@@ -1,55 +1,42 @@
+// ignore_for_file: one_member_abstracts, explanation: DI interface.
+import 'package:json_annotation/json_annotation.dart';
+
+part 'transcription_repository.g.dart';
+
 /// The type of AI analysis to run on an audio recording.
+@JsonEnum()
 enum AnalysisType {
+  /// Full verbatim transcript.
   transcript,
+
+  /// Meeting notes and todos.
   notesAndTodo,
-  tasks
-  ;
 
-  /// Human-readable label for UI chips.
-  String get label {
-    switch (this) {
-      case AnalysisType.transcript:
-        return 'Transcript';
-      case AnalysisType.notesAndTodo:
-        return 'Notes & Todo';
-      case AnalysisType.tasks:
-        return 'Tasks';
-    }
-  }
-
-  /// Short description shown to the user when they tap a chip.
-  String get description {
-    switch (this) {
-      case AnalysisType.transcript:
-        return 'Full verbatim transcript of everything spoken in the recording.';
-      case AnalysisType.notesAndTodo:
-        return 'Concise meeting notes summarising key points, followed by a list of todos grouped by speaker.';
-      case AnalysisType.tasks:
-        return 'Actionable tasks extracted from the conversation, with owner and deadline where mentioned.';
-    }
-  }
-
-  /// Icon code-point for the chip (Material Icons).
-  String get iconName {
-    switch (this) {
-      case AnalysisType.transcript:
-        return 'transcript';
-      case AnalysisType.notesAndTodo:
-        return 'notes';
-      case AnalysisType.tasks:
-        return 'tasks';
-    }
-  }
+  /// Actionable tasks.
+  tasks,
 }
 
 /// Result from a single AI analysis pass.
+@JsonSerializable()
 class AnalysisResult {
+  /// Creates a new instance of [AnalysisResult].
   const AnalysisResult({required this.type, required this.content});
 
+  /// Creates a new instance of [AnalysisResult] from a JSON object.
+  factory AnalysisResult.fromJson(Map<String, dynamic> json) =>
+      _$AnalysisResultFromJson(json);
+
+  /// The type of analysis performed.
   final AnalysisType type;
+
+  /// The produced content of the analysis.
   final String content;
+
+  /// Converts this [AnalysisResult] to a JSON object.
+  Map<String, dynamic> toJson() => _$AnalysisResultToJson(this);
 }
 
+/// Interface for analyzing audio files using AI.
 abstract class TranscriptionRepository {
   /// Analyses the audio file at [audioFilePath] using the given [type].
   /// Returns an [AnalysisResult] with the content produced by Gemini.
@@ -57,8 +44,12 @@ abstract class TranscriptionRepository {
   Future<AnalysisResult> analyze(String audioFilePath, AnalysisType type);
 }
 
+/// Exception thrown when transcription or analysis fails.
 class TranscriptionException implements Exception {
+  /// Creates a new instance of [TranscriptionException].
   const TranscriptionException(this.message);
+
+  /// The error message.
   final String message;
 
   @override

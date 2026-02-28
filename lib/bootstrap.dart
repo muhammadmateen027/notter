@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:notter/core/services/background_recording_service.dart';
 
+/// [BlocObserver] that logs bloc changes and errors.
 class AppBlocObserver extends BlocObserver {
+  /// Creates a new instance of [AppBlocObserver].
   const AppBlocObserver();
 
   @override
@@ -22,6 +24,7 @@ class AppBlocObserver extends BlocObserver {
   }
 }
 
+/// Bootstraps the application by setting up logging and observer.
 Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
   FlutterError.onError = (details) {
     log(details.exceptionAsString(), stackTrace: details.stack);
@@ -30,10 +33,13 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
   Bloc.observer = const AppBlocObserver();
 
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
-  log(
-    'GEMINI_API_KEY loaded: ${dotenv.env['GEMINI_API_KEY'] != null && dotenv.env['GEMINI_API_KEY']!.isNotEmpty ? "YES" : "NO"}',
-  );
+  await dotenv.load();
+
+  final hasKey =
+      dotenv.env['GEMINI_API_KEY'] != null &&
+      dotenv.env['GEMINI_API_KEY']!.isNotEmpty;
+  log('GEMINI_API_KEY loaded: ${hasKey ? "YES" : "NO"}');
+
   await BackgroundRecordingService.initialize();
 
   runApp(await builder());

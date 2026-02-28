@@ -2,18 +2,24 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:notter/domain/history/models/history_item.dart';
+import 'package:notter/domain/history/repository/history_repository.dart';
 import 'package:notter/domain/transcription/transcription_repository.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 part 'recorder_event.dart';
 part 'recorder_state.dart';
 
+/// BLoC that manages the recording and analysis process.
 class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
+  /// Creates a new instance of [RecorderBloc].
   RecorderBloc({
     required AudioRepository audioRepository,
     required TranscriptionRepository transcriptionRepository,
+    required HistoryRepository historyRepository,
   }) : _audioRepository = audioRepository,
        _transcriptionRepository = transcriptionRepository,
+       _historyRepository = historyRepository,
        super(const RecorderState()) {
     on<RecorderStarted>(_onRecorderStarted);
     on<RecorderStopped>(_onRecorderStopped);
@@ -24,6 +30,7 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
 
   final AudioRepository _audioRepository;
   final TranscriptionRepository _transcriptionRepository;
+  final HistoryRepository _historyRepository;
 
   Future<void> _onRecorderStarted(
     RecorderStarted event,
@@ -35,7 +42,7 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         emit(
           state.copyWith(
             status: RecorderStatus.failure,
-            errorMessage: 'Microphone permission denied',
+            errorMessage: 'microphonePermissionDenied',
           ),
         );
         return;
@@ -73,7 +80,7 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         emit(
           state.copyWith(
             status: RecorderStatus.failure,
-            errorMessage: 'Failed to save recording',
+            errorMessage: 'failedToSaveRecording',
           ),
         );
         return;
@@ -114,7 +121,9 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
     Emitter<RecorderState> emit,
   ) async {
     final recording = state.lastRecording;
-    if (recording == null || state.selectedTypes.isEmpty) return;
+    if (recording == null || state.selectedTypes.isEmpty) {
+      return;
+    }
 
     emit(state.copyWith(status: RecorderStatus.sending, clearResults: true));
 
@@ -125,6 +134,16 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
           (type) => _transcriptionRepository.analyze(recording.filePath, type),
         ),
       );
+      // Save to history before broadcasting success
+      final historyItem = HistoryItem(
+        id: recording.id,
+        filePath: recording.filePath,
+        startTime: recording.startTime,
+        endTime: recording.endTime,
+        duration: recording.duration,
+        results: results,
+      );
+      await _historyRepository.saveHistoryItem(historyItem);
 
       emit(
         state.copyWith(

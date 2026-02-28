@@ -1,7 +1,71 @@
 {
     "@@locale": "en",
-    "counterAppBarTitle": "Counter",
-    "@counterAppBarTitle": {
-        "description": "Text shown in the AppBar of the Counter Page"
-    }
+    "appTitle": "Notter",
+    "historyTitle": "History",
+    "homeTitle": "Home",
+    "settingsTitle": "Settings",
+    "analysesAttached": "{count} analyses attached",
+    "@analysesAttached": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "noRecordingsFound": "No recordings found",
+    "styleAndAppearance": "Style & Appearance",
+    "animationPreview": "Animation Preview",
+    "animationPreviewSubtitle": "This is how people see Notter recording",
+    "developerSavedRecordings": "Developer - Saved Recordings",
+    "recordAgain": "Record Again",
+    "copyTooltip": "Copy",
+    "copiedFeedback": "{label} copied!",
+    "@copiedFeedback": {
+        "placeholders": {
+            "label": {
+                "type": "String"
+            }
+        }
+    },
+    "analysisFailed": "Analysis failed: {error}",
+    "@analysisFailed": {
+        "placeholders": {
+            "error": {
+                "type": "String"
+            }
+        }
+    },
+    "microphonePermissionDenied": "Microphone permission denied",
+    "failedToSaveRecording": "Failed to save recording",
+    "themeModeLabel": "Theme Mode",
+    "systemTheme": "System",
+    "lightTheme": "Light",
+    "darkTheme": "Dark",
+    "analysisTypeTranscriptLabel": "Transcript",
+    "analysisTypeNotesAndTodoLabel": "Notes & Todo",
+    "analysisTypeTasksLabel": "Tasks",
+    "analysisTypeTranscriptDescription": "Full verbatim transcript of everything spoken in the recording.",
+    "analysisTypeNotesAndTodoDescription": "Concise meeting notes summarising key points, followed by a list of todos grouped by speaker.",
+    "analysisTypeTasksDescription": "Actionable tasks extracted from the conversation, with owner and deadline where mentioned.",
+    "recordingStatusRecording": "Recording...",
+    "recordingStatusSubtitle": "Your voice is being captured",
+    "recordingComplete": "Recording Complete",
+    "recordingCompleteSubtitle": "Select type(s) and tap Send",
+    "analysingStatus": "Analysing...",
+    "analysingSubtitle": "Gemini AI is processing your audio",
+    "doneStatus": "Done!",
+    "doneSubtitle": "Your results are ready below",
+    "readyToRecordStatus": "Ready to Record",
+    "readyToRecordSubtitle": "Select analysis type, then tap the mic",
+    "analysisTypeHeader": "ANALYSIS TYPE",
+    "deselect": "Deselect",
+    "select": "Select",
+    "sendForAnalysis": "Send for Analysis",
+    "selectAtLeastOneType": "Select at least one type",
+    "backgroundServiceChannelName": "Audio Recording Service",
+    "backgroundServiceChannelDescription": "Used for audio recording notifications.",
+    "backgroundServiceInitialContent": "Recording Service",
+    "backgroundServiceActiveTitle": "Recording Active",
+    "backgroundServiceActiveContent": "Keep talking! Notter is capturing your voice.",
+    "backgroundServiceStoppedContent": "Session stopped"
 }

@@ -1,3 +1,4 @@
+// ignore_for_file: unreachable_from_main, explanation: Called via bootstrap.
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
@@ -7,8 +8,12 @@ import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:notter/data/audio/datasource/audio_local_datasource.dart';
 
-// ignore: unreachable_from_main
+/// Service that handles audio recording in the background.
+/// Initialized via bootstrap but flagged as unreachable by analysis.
 class BackgroundRecordingService {
+  /// Private constructor to prevent instantiation.
+  BackgroundRecordingService._();
+
   static const String _channelId = 'audio_recording_channel';
   static const int _notificationId = 888;
 
@@ -59,6 +64,7 @@ class BackgroundRecordingService {
   }
 }
 
+/// Entry point for the iOS background service.
 @pragma('vm:entry-point')
 Future<bool> onIosBackground(ServiceInstance service) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -66,6 +72,7 @@ Future<bool> onIosBackground(ServiceInstance service) async {
   return true;
 }
 
+/// Entry point for the background service (Android/iOS).
 @pragma('vm:entry-point')
 Future<void> onStart(ServiceInstance service) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -91,10 +98,14 @@ Future<void> onStart(ServiceInstance service) async {
   var isRecording = false;
 
   service.on('startRecording').listen((event) async {
-    if (isRecording) return;
+    if (isRecording) {
+      return;
+    }
 
     final filePath = event?['filePath'] as String?;
-    if (filePath == null) return;
+    if (filePath == null) {
+      return;
+    }
 
     try {
       if (service is AndroidServiceInstance) {
@@ -130,8 +141,6 @@ Future<void> onStart(ServiceInstance service) async {
           title: 'Notter',
           content: 'Session stopped',
         );
-        // Optional: Stay in foreground for a bit or move to background
-        // await service.setAsBackgroundService();
       }
 
       service.invoke('recordingStopped', {'filePath': filePath});

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -7,9 +8,12 @@ import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/core/theme/theme_cubit.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
+import 'package:notter/l10n/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+/// Page for application settings and developer tools.
 class SettingsPage extends StatefulWidget {
+  /// Creates a new instance of [SettingsPage].
   const SettingsPage({super.key});
 
   @override
@@ -57,20 +61,20 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(context.l10n.settingsTitle),
       ),
       body: Stack(
         children: [
           Positioned.fill(
-            child: Container(
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    colorScheme.primary.withOpacity(0.1),
+                    colorScheme.primary.withValues(alpha: 0.1),
                     colorScheme.surface,
-                    colorScheme.secondary.withOpacity(0.05),
+                    colorScheme.secondary.withValues(alpha: 0.05),
                   ],
                 ),
               ),
@@ -80,31 +84,31 @@ class _SettingsPageState extends State<SettingsPage> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                _buildSectionTitle(context, 'Style & Appearance'),
+                _buildSectionTitle(context, context.l10n.styleAndAppearance),
                 const SizedBox(height: 16),
                 _buildGlassCard(
                   child: Column(
                     children: [
                       ListTile(
                         leading: const Icon(Icons.palette_outlined),
-                        title: const Text('Theme Mode'),
+                        title: Text(context.l10n.themeModeLabel),
                         trailing: BlocBuilder<ThemeCubit, ThemeMode>(
                           builder: (context, mode) {
                             return DropdownButton<ThemeMode>(
                               value: mode,
                               underline: const SizedBox(),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
                                   value: ThemeMode.system,
-                                  child: Text('System'),
+                                  child: Text(context.l10n.systemTheme),
                                 ),
                                 DropdownMenuItem(
                                   value: ThemeMode.light,
-                                  child: Text('Light'),
+                                  child: Text(context.l10n.lightTheme),
                                 ),
                                 DropdownMenuItem(
                                   value: ThemeMode.dark,
-                                  child: Text('Dark'),
+                                  child: Text(context.l10n.darkTheme),
                                 ),
                               ],
                               onChanged: (newMode) {
@@ -122,16 +126,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                _buildSectionTitle(context, 'Animation Preview'),
+                _buildSectionTitle(context, context.l10n.animationPreview),
                 const SizedBox(height: 16),
                 _buildGlassCard(
                   child: Column(
                     children: [
                       Text(
-                        'This is how people see Notter recording',
+                        context.l10n.animationPreviewSubtitle,
                         style: TextStyle(
                           fontSize: 14,
-                          color: colorScheme.onSurface.withOpacity(0.7),
+                          color: colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
                       const SizedBox(height: 32),
@@ -142,10 +146,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 if (_isDev) ...[
                   const SizedBox(height: 32),
-                  _buildSectionTitle(context, 'Developer - Saved Recordings'),
+                  _buildSectionTitle(
+                    context,
+                    context.l10n.developerSavedRecordings,
+                  ),
                   const SizedBox(height: 16),
                   if (_recordings.isEmpty)
-                    const Center(child: Text('No recordings found'))
+                    Center(child: Text(context.l10n.noRecordingsFound))
                   else
                     ..._recordings.map(
                       (rec) => Padding(
@@ -178,10 +185,12 @@ class _SettingsPageState extends State<SettingsPage> {
       borderRadius: BorderRadius.circular(24),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          padding: const EdgeInsets.all(16),
+        child: DecoratedBox(
           decoration: GlassStyles.glass(context: context, opacity: 0.05),
-          child: child,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: child,
+          ),
         ),
       ),
     );
@@ -239,7 +248,8 @@ class _RecordingPulsePreviewState extends State<_RecordingPulsePreview>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    );
+    unawaited(_controller.repeat());
   }
 
   @override
@@ -253,20 +263,19 @@ class _RecordingPulsePreviewState extends State<_RecordingPulsePreview>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return Container(
-          width: 12,
-          height: 12,
+        return DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.red.withOpacity(1.0 - _controller.value),
+            color: Colors.red.withValues(alpha: 1.0 - _controller.value),
             boxShadow: [
               BoxShadow(
-                color: Colors.red.withOpacity(0.5),
+                color: Colors.red.withValues(alpha: 0.5),
                 blurRadius: 30 * _controller.value,
                 spreadRadius: 15 * _controller.value,
               ),
             ],
           ),
+          child: const SizedBox(width: 12, height: 12),
         );
       },
     );
@@ -292,13 +301,19 @@ class _AudioPlayerControlState extends State<_AudioPlayerControl> {
     super.initState();
     _player = AudioPlayer();
     _player.onPlayerStateChanged.listen((state) {
-      if (mounted) setState(() => _isPlaying = state == PlayerState.playing);
+      if (mounted) {
+        setState(() => _isPlaying = state == PlayerState.playing);
+      }
     });
     _player.onDurationChanged.listen((d) {
-      if (mounted) setState(() => _duration = d);
+      if (mounted) {
+        setState(() => _duration = d);
+      }
     });
     _player.onPositionChanged.listen((p) {
-      if (mounted) setState(() => _position = p);
+      if (mounted) {
+        setState(() => _position = p);
+      }
     });
   }
 
@@ -345,5 +360,3 @@ class _AudioPlayerControlState extends State<_AudioPlayerControl> {
     );
   }
 }
-
-void unawaited(Future<void>? future) {}

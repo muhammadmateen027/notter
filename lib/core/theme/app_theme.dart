@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Custom theme configuration for the application.
 class AppTheme {
+  /// Private constructor to prevent instantiation.
+  AppTheme._();
+
   static const _primaryColor = Color(0xFF6366F1);
   static const _accentColor = Color(0xFF818CF8);
 
+  /// Returns the light theme for the application.
   static ThemeData light() {
     return ThemeData(
       useMaterial3: true,
@@ -30,6 +35,7 @@ class AppTheme {
     );
   }
 
+  /// Returns the dark theme for the application.
   static ThemeData dark() {
     return ThemeData(
       useMaterial3: true,
@@ -57,7 +63,12 @@ class AppTheme {
   }
 }
 
+/// Helper class for glassmorphic styles.
 class GlassStyles {
+  /// Private constructor to prevent instantiation.
+  GlassStyles._();
+
+  /// Returns a decoration for a glassmorphic effect.
   static BoxDecoration glass({
     required BuildContext context,
     double opacity = 0.1,
@@ -66,10 +77,10 @@ class GlassStyles {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
-      color: (isDark ? Colors.white : Colors.black).withOpacity(opacity),
+      color: (isDark ? Colors.white : Colors.black).withValues(alpha: opacity),
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
-        color: (isDark ? Colors.white : Colors.black).withOpacity(0.1),
+        color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.1),
         width: 1.5,
       ),
     );
