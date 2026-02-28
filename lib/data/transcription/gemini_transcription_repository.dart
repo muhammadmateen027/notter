@@ -8,10 +8,10 @@ import 'package:notter/domain/transcription/transcription_repository.dart';
 /// Implementation of [TranscriptionRepository] using Google Gemini Flash.
 class GeminiAnalysisRepository implements TranscriptionRepository {
   /// gemini-2.5-flash-lite: fast & cost-effective
-  static const _modelName = 'gemini-2.5-flash-lite';
+  static const _modelName = 'gemini-1.5-flash';
 
-  /// .m4a files are AAC in MPEG-4 container
-  static const _mimeType = 'audio/mp4';
+  /// .wav files are PCM in RIFF container
+  static const _mimeType = 'audio/wav';
 
   static const _transcriptPrompt =
       'Please transcribe this audio recording verbatim. '

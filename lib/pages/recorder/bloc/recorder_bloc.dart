@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:notter/domain/audio/models/audio_recording.dart';
@@ -128,12 +129,28 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
     emit(state.copyWith(status: RecorderStatus.sending, clearResults: true));
 
     try {
-      // Run all selected analyses in parallel
-      final results = await Future.wait(
-        state.selectedTypes.map(
-          (type) => _transcriptionRepository.analyze(recording.filePath, type),
-        ),
-      );
+      // Run all selected analyses. We wrap each in a try-catch so that
+      // if one fails (e.g. Gemini for Notes), we still get the others (e.g. Cactus transcript).
+      final results = <AnalysisResult>[];
+      for (final type in state.selectedTypes) {
+        try {
+          final result = await _transcriptionRepository.analyze(
+            recording.filePath,
+            type,
+          );
+          results.add(result);
+        } catch (e) {
+          log('[RecorderBloc] Analysis failed for $type: $e');
+          // We provide a failure result for this specific type
+          results.add(
+            AnalysisResult(
+              type: type,
+              content: 'Analysis failed for ${type.name}: $e',
+            ),
+          );
+        }
+      }
+
       // Save to history before broadcasting success
       final historyItem = HistoryItem(
         id: recording.id,
@@ -143,7 +160,12 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         duration: recording.duration,
         results: results,
       );
-      await _historyRepository.saveHistoryItem(historyItem);
+      try {
+        await _historyRepository.saveHistoryItem(historyItem);
+      } catch (e) {
+        // Log the error but don't fail the whole operation
+        log('[RecorderBloc] Failed to save history item: $e');
+      }
 
       emit(
         state.copyWith(

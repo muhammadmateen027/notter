@@ -6,8 +6,9 @@ import 'package:notter/data/audio/repository/audio_repository_impl.dart';
 import 'package:notter/data/history/data_sources/drift_history_data_source.dart';
 import 'package:notter/data/history/database/app_database.dart';
 import 'package:notter/data/history/repository/history_repository_impl.dart';
-import 'package:notter/data/transcription/gemini_transcription_repository.dart'
-    show GeminiAnalysisRepository;
+import 'package:notter/data/transcription/cactus_transcription_repository.dart';
+import 'package:notter/data/transcription/composite_transcription_repository.dart';
+import 'package:notter/data/transcription/gemini_transcription_repository.dart';
 import 'package:notter/domain/audio/repository/audio_repository.dart';
 import 'package:notter/domain/history/repository/history_repository.dart';
 import 'package:notter/domain/transcription/transcription_repository.dart';
@@ -27,7 +28,13 @@ class App extends StatelessWidget {
           create: (context) => AudioRepositoryImpl(),
         ),
         RepositoryProvider<TranscriptionRepository>(
-          create: (context) => GeminiAnalysisRepository(),
+          create: (context) => CompositeTranscriptionRepository(
+            cactusRepository: CactusTranscriptionRepository(
+              modelPath:
+                  '/Users/muhammadmateen/apps/cactus/weights/whisper-small',
+            ),
+            geminiRepository: GeminiAnalysisRepository(),
+          ),
         ),
         RepositoryProvider<HistoryRepository>(
           create: (context) {

@@ -15,7 +15,13 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HistoryItem {
 
- String get id; String get filePath; DateTime get startTime; DateTime? get endTime; Duration? get duration; List<AnalysisResult> get results;
+/// Unique identifier.
+ String get id;/// Path to the audio file.
+ String get filePath;/// When the recording started.
+ DateTime get startTime;/// When the recording ended.
+ DateTime? get endTime;/// The duration of the recording.
+ Duration? get duration;/// The results of AI analyses performed on the recording.
+ List<AnalysisResult> get results;
 /// Create a copy of HistoryItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -217,12 +223,19 @@ class _HistoryItem implements HistoryItem {
   const _HistoryItem({required this.id, required this.filePath, required this.startTime, this.endTime, this.duration, final  List<AnalysisResult> results = const []}): _results = results;
   factory _HistoryItem.fromJson(Map<String, dynamic> json) => _$HistoryItemFromJson(json);
 
+/// Unique identifier.
 @override final  String id;
+/// Path to the audio file.
 @override final  String filePath;
+/// When the recording started.
 @override final  DateTime startTime;
+/// When the recording ended.
 @override final  DateTime? endTime;
+/// The duration of the recording.
 @override final  Duration? duration;
+/// The results of AI analyses performed on the recording.
  final  List<AnalysisResult> _results;
+/// The results of AI analyses performed on the recording.
 @override@JsonKey() List<AnalysisResult> get results {
   if (_results is EqualUnmodifiableListView) return _results;
   // ignore: implicit_dynamic_type

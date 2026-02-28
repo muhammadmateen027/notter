@@ -6,6 +6,8 @@ import 'package:notter/data/history/database/history_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
+
 part 'app_database.g.dart';
 
 /// The main database class using Drift/SQLite for local storage.
@@ -23,6 +25,9 @@ class AppDatabase extends _$AppDatabase {
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
+    if (Platform.isAndroid) {
+      await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
+    }
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'notter_history.sqlite'));
     return NativeDatabase.createInBackground(file);

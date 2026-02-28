@@ -15,7 +15,12 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AudioRecording {
 
- String get id; String get filePath; DateTime get startTime; DateTime? get endTime; bool get isTranscribed; String? get transcript; Duration? get duration;
+/// Unique identifier.
+ String get id;/// Path to the audio file.
+ String get filePath;/// When the recording started.
+ DateTime get startTime;/// When the recording ended.
+ DateTime? get endTime;/// The duration of the recording.
+ Duration? get duration;
 /// Create a copy of AudioRecording
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +33,16 @@ $AudioRecordingCopyWith<AudioRecording> get copyWith => _$AudioRecordingCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AudioRecording&&(identical(other.id, id) || other.id == id)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.isTranscribed, isTranscribed) || other.isTranscribed == isTranscribed)&&(identical(other.transcript, transcript) || other.transcript == transcript)&&(identical(other.duration, duration) || other.duration == duration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AudioRecording&&(identical(other.id, id) || other.id == id)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.duration, duration) || other.duration == duration));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,filePath,startTime,endTime,isTranscribed,transcript,duration);
+int get hashCode => Object.hash(runtimeType,id,filePath,startTime,endTime,duration);
 
 @override
 String toString() {
-  return 'AudioRecording(id: $id, filePath: $filePath, startTime: $startTime, endTime: $endTime, isTranscribed: $isTranscribed, transcript: $transcript, duration: $duration)';
+  return 'AudioRecording(id: $id, filePath: $filePath, startTime: $startTime, endTime: $endTime, duration: $duration)';
 }
 
 
@@ -48,7 +53,7 @@ abstract mixin class $AudioRecordingCopyWith<$Res>  {
   factory $AudioRecordingCopyWith(AudioRecording value, $Res Function(AudioRecording) _then) = _$AudioRecordingCopyWithImpl;
 @useResult
 $Res call({
- String id, String filePath, DateTime startTime, DateTime? endTime, bool isTranscribed, String? transcript, Duration? duration
+ String id, String filePath, DateTime startTime, DateTime? endTime, Duration? duration
 });
 
 
@@ -65,15 +70,13 @@ class _$AudioRecordingCopyWithImpl<$Res>
 
 /// Create a copy of AudioRecording
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? filePath = null,Object? startTime = null,Object? endTime = freezed,Object? isTranscribed = null,Object? transcript = freezed,Object? duration = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? filePath = null,Object? startTime = null,Object? endTime = freezed,Object? duration = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,filePath: null == filePath ? _self.filePath : filePath // ignore: cast_nullable_to_non_nullable
 as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as DateTime,endTime: freezed == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
-as DateTime?,isTranscribed: null == isTranscribed ? _self.isTranscribed : isTranscribed // ignore: cast_nullable_to_non_nullable
-as bool,transcript: freezed == transcript ? _self.transcript : transcript // ignore: cast_nullable_to_non_nullable
-as String?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
+as DateTime?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as Duration?,
   ));
 }
@@ -159,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  bool isTranscribed,  String? transcript,  Duration? duration)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  Duration? duration)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AudioRecording() when $default != null:
-return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTranscribed,_that.transcript,_that.duration);case _:
+return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.duration);case _:
   return orElse();
 
 }
@@ -180,10 +183,10 @@ return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  bool isTranscribed,  String? transcript,  Duration? duration)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  Duration? duration)  $default,) {final _that = this;
 switch (_that) {
 case _AudioRecording():
-return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTranscribed,_that.transcript,_that.duration);case _:
+return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.duration);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +203,10 @@ return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  bool isTranscribed,  String? transcript,  Duration? duration)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String filePath,  DateTime startTime,  DateTime? endTime,  Duration? duration)?  $default,) {final _that = this;
 switch (_that) {
 case _AudioRecording() when $default != null:
-return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTranscribed,_that.transcript,_that.duration);case _:
+return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.duration);case _:
   return null;
 
 }
@@ -215,15 +218,18 @@ return $default(_that.id,_that.filePath,_that.startTime,_that.endTime,_that.isTr
 @JsonSerializable()
 
 class _AudioRecording implements AudioRecording {
-  const _AudioRecording({required this.id, required this.filePath, required this.startTime, this.endTime, this.isTranscribed = false, this.transcript, this.duration});
+  const _AudioRecording({required this.id, required this.filePath, required this.startTime, this.endTime, this.duration});
   factory _AudioRecording.fromJson(Map<String, dynamic> json) => _$AudioRecordingFromJson(json);
 
+/// Unique identifier.
 @override final  String id;
+/// Path to the audio file.
 @override final  String filePath;
+/// When the recording started.
 @override final  DateTime startTime;
+/// When the recording ended.
 @override final  DateTime? endTime;
-@override@JsonKey() final  bool isTranscribed;
-@override final  String? transcript;
+/// The duration of the recording.
 @override final  Duration? duration;
 
 /// Create a copy of AudioRecording
@@ -239,16 +245,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AudioRecording&&(identical(other.id, id) || other.id == id)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.isTranscribed, isTranscribed) || other.isTranscribed == isTranscribed)&&(identical(other.transcript, transcript) || other.transcript == transcript)&&(identical(other.duration, duration) || other.duration == duration));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AudioRecording&&(identical(other.id, id) || other.id == id)&&(identical(other.filePath, filePath) || other.filePath == filePath)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.duration, duration) || other.duration == duration));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,filePath,startTime,endTime,isTranscribed,transcript,duration);
+int get hashCode => Object.hash(runtimeType,id,filePath,startTime,endTime,duration);
 
 @override
 String toString() {
-  return 'AudioRecording(id: $id, filePath: $filePath, startTime: $startTime, endTime: $endTime, isTranscribed: $isTranscribed, transcript: $transcript, duration: $duration)';
+  return 'AudioRecording(id: $id, filePath: $filePath, startTime: $startTime, endTime: $endTime, duration: $duration)';
 }
 
 
@@ -259,7 +265,7 @@ abstract mixin class _$AudioRecordingCopyWith<$Res> implements $AudioRecordingCo
   factory _$AudioRecordingCopyWith(_AudioRecording value, $Res Function(_AudioRecording) _then) = __$AudioRecordingCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String filePath, DateTime startTime, DateTime? endTime, bool isTranscribed, String? transcript, Duration? duration
+ String id, String filePath, DateTime startTime, DateTime? endTime, Duration? duration
 });
 
 
@@ -276,15 +282,13 @@ class __$AudioRecordingCopyWithImpl<$Res>
 
 /// Create a copy of AudioRecording
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? filePath = null,Object? startTime = null,Object? endTime = freezed,Object? isTranscribed = null,Object? transcript = freezed,Object? duration = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? filePath = null,Object? startTime = null,Object? endTime = freezed,Object? duration = freezed,}) {
   return _then(_AudioRecording(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,filePath: null == filePath ? _self.filePath : filePath // ignore: cast_nullable_to_non_nullable
 as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as DateTime,endTime: freezed == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
-as DateTime?,isTranscribed: null == isTranscribed ? _self.isTranscribed : isTranscribed // ignore: cast_nullable_to_non_nullable
-as bool,transcript: freezed == transcript ? _self.transcript : transcript // ignore: cast_nullable_to_non_nullable
-as String?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
+as DateTime?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as Duration?,
   ));
 }

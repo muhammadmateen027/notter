@@ -14,8 +14,6 @@ _AudioRecording _$AudioRecordingFromJson(Map<String, dynamic> json) =>
       endTime: json['endTime'] == null
           ? null
           : DateTime.parse(json['endTime'] as String),
-      isTranscribed: json['isTranscribed'] as bool? ?? false,
-      transcript: json['transcript'] as String?,
       duration: json['duration'] == null
           ? null
           : Duration(microseconds: (json['duration'] as num).toInt()),
@@ -27,7 +25,5 @@ Map<String, dynamic> _$AudioRecordingToJson(_AudioRecording instance) =>
       'filePath': instance.filePath,
       'startTime': instance.startTime.toIso8601String(),
       'endTime': instance.endTime?.toIso8601String(),
-      'isTranscribed': instance.isTranscribed,
-      'transcript': instance.transcript,
       'duration': instance.duration?.inMicroseconds,
     };

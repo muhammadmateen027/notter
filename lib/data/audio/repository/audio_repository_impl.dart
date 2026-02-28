@@ -30,7 +30,7 @@ class AudioRepositoryImpl implements AudioRepository {
     }
 
     final docDir = await getApplicationDocumentsDirectory();
-    final fileName = 'recording_$id.m4a';
+    final fileName = 'recording_$id.wav';
     final filePath = '${docDir.path}/$fileName';
 
     _currentRecording = AudioRecording(
@@ -90,7 +90,8 @@ class AudioRepositoryImpl implements AudioRepository {
 
     final recordings = <AudioRecording>[];
     for (final file in files) {
-      if (file is File && file.path.endsWith('.m4a')) {
+      if (file is File &&
+          (file.path.endsWith('.wav') || file.path.endsWith('.m4a'))) {
         final stat = file.statSync();
         recordings.add(
           AudioRecording(

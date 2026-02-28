@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
 /// Local data source for audio recording using the 'record' package.
@@ -13,7 +15,11 @@ class AudioLocalDataSource {
     try {
       // Use explicit high-compatibility config for background sessions
       await _audioRecorder.start(
-        const RecordConfig(),
+        const RecordConfig(
+          encoder: AudioEncoder.wav,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
         path: path,
       );
     } catch (e) {
@@ -23,6 +29,16 @@ class AudioLocalDataSource {
 
   /// Stops the current recording and returns the path to the recorded file.
   Future<String?> stopRecording() async {
-    return _audioRecorder.stop();
+    final path = await _audioRecorder.stop();
+    debugPrint('[Recorder] Stopped. File: $path');
+    if (path != null) {
+      final file = File(path);
+      if (file.existsSync()) {
+        debugPrint('[Recorder] File size: ${file.lengthSync()} bytes');
+      } else {
+        debugPrint('[Recorder] File does NOT exist at stop!');
+      }
+    }
+    return path;
   }
 }
