@@ -1,0 +1,10 @@
+Downloading Web SDK...                                              3.0s
+Downloading darwin-x64/framework tools...                           3.4s
+Downloading darwin-x64/gen_snapshot tools...                     1,779ms
+Downloading darwin-x64-profile/framework tools...                1,858ms
+Downloading darwin-x64-profile tools...                            258ms
+Downloading darwin-x64-profile/gen_snapshot tools...             1,663ms
+Downloading darwin-x64-release/framework tools...                  14.1s
+Downloading darwin-x64-release tools...                            232ms
+Downloading darwin-x64-release/gen_snapshot tools...             1,667ms
+Target file "lib/main.dart" not found.

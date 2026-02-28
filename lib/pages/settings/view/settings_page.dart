@@ -1,15 +1,11 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/core/theme/theme_cubit.dart';
-import 'package:notter/domain/audio/models/audio_recording.dart';
-import 'package:notter/domain/audio/repository/audio_repository.dart';
 import 'package:notter/l10n/l10n.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 /// Page for application settings and developer tools.
 class SettingsPage extends StatefulWidget {
@@ -21,39 +17,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool _isDev = false;
-  List<AudioRecording> _recordings = [];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_checkFlavor());
-  }
-
-  Future<void> _checkFlavor() async {
-    final info = await PackageInfo.fromPlatform();
-    if (mounted) {
-      setState(() {
-        _isDev =
-            info.packageName.contains('dev') ||
-            info.packageName.contains('staging');
-      });
-      if (_isDev) {
-        await _loadRecordings();
-      }
-    }
-  }
-
-  Future<void> _loadRecordings() async {
-    final repo = context.read<AudioRepository>();
-    final list = await repo.getRecordings();
-    if (mounted) {
-      setState(() {
-        _recordings = list;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -144,23 +107,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                 ),
-                if (_isDev) ...[
-                  const SizedBox(height: 32),
-                  _buildSectionTitle(
-                    context,
-                    context.l10n.developerSavedRecordings,
-                  ),
-                  const SizedBox(height: 16),
-                  if (_recordings.isEmpty)
-                    Center(child: Text(context.l10n.noRecordingsFound))
-                  else
-                    ..._recordings.map(
-                      (rec) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildRecordingItem(context, rec),
-                      ),
-                    ),
-                ],
               ],
             ),
           ),
@@ -195,40 +141,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-
-  Widget _buildRecordingItem(BuildContext context, AudioRecording rec) {
-    return _buildGlassCard(
-      child: Column(
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.audio_file_outlined),
-            title: Text(
-              rec.id,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(
-              '${rec.startTime.day}/${rec.startTime.month} '
-              '${rec.startTime.hour}:${rec.startTime.minute}',
-              style: const TextStyle(fontSize: 12),
-            ),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              onPressed: () async {
-                await context.read<AudioRepository>().deleteRecording(
-                  rec.filePath,
-                );
-                await _loadRecordings();
-              },
-            ),
-          ),
-          _AudioPlayerControl(filePath: rec.filePath),
-        ],
-      ),
-    );
-  }
 }
 
 class _RecordingPulsePreview extends StatefulWidget {
@@ -249,7 +161,7 @@ class _RecordingPulsePreviewState extends State<_RecordingPulsePreview>
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     );
-    unawaited(_controller.repeat());
+    unawaited(_controller.repeat().catchError((Object e) {}));
   }
 
   @override
@@ -278,85 +190,6 @@ class _RecordingPulsePreviewState extends State<_RecordingPulsePreview>
           child: const SizedBox(width: 12, height: 12),
         );
       },
-    );
-  }
-}
-
-class _AudioPlayerControl extends StatefulWidget {
-  const _AudioPlayerControl({required this.filePath});
-  final String filePath;
-
-  @override
-  State<_AudioPlayerControl> createState() => _AudioPlayerControlState();
-}
-
-class _AudioPlayerControlState extends State<_AudioPlayerControl> {
-  late AudioPlayer _player;
-  bool _isPlaying = false;
-  Duration _duration = Duration.zero;
-  Duration _position = Duration.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    _player = AudioPlayer();
-    _player.onPlayerStateChanged.listen((state) {
-      if (mounted) {
-        setState(() => _isPlaying = state == PlayerState.playing);
-      }
-    });
-    _player.onDurationChanged.listen((d) {
-      if (mounted) {
-        setState(() => _duration = d);
-      }
-    });
-    _player.onPositionChanged.listen((p) {
-      if (mounted) {
-        setState(() => _position = p);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    unawaited(_player.dispose());
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            IconButton(
-              icon: Icon(_isPlaying ? Icons.pause_circle : Icons.play_circle),
-              onPressed: () {
-                if (_isPlaying) {
-                  unawaited(_player.pause());
-                } else {
-                  unawaited(_player.play(DeviceFileSource(widget.filePath)));
-                }
-              },
-            ),
-            Expanded(
-              child: Slider(
-                value: _position.inSeconds.toDouble(),
-                max: _duration.inSeconds.toDouble() > 0
-                    ? _duration.inSeconds.toDouble()
-                    : 1.0,
-                onChanged: (value) {
-                  unawaited(_player.seek(Duration(seconds: value.toInt())));
-                },
-              ),
-            ),
-          ],
-        ),
-        Text(
-          '${_position.inSeconds} / ${_duration.inSeconds}s',
-          style: const TextStyle(fontSize: 10),
-        ),
-      ],
     );
   }
 }

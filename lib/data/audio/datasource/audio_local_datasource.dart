@@ -5,16 +5,21 @@ import 'package:record/record.dart';
 /// Local data source for audio recording using the 'record' package.
 class AudioLocalDataSource {
   /// Creates a new instance of [AudioLocalDataSource].
-  AudioLocalDataSource({AudioRecorder? audioRecorder})
-    : _audioRecorder = audioRecorder ?? AudioRecorder();
+  AudioLocalDataSource();
 
-  final AudioRecorder _audioRecorder;
+  AudioRecorder? _audioRecorder;
 
   /// Starts recording audio to the specified [path].
   Future<void> startRecordingWithRawPath(String path) async {
     try {
+      // Re-initialize to ensure clean state
+      if (_audioRecorder != null) {
+        await _audioRecorder!.dispose();
+      }
+      _audioRecorder = AudioRecorder();
+
       // Use explicit high-compatibility config for background sessions
-      await _audioRecorder.start(
+      await _audioRecorder!.start(
         const RecordConfig(
           encoder: AudioEncoder.wav,
           sampleRate: 16000,
@@ -29,7 +34,11 @@ class AudioLocalDataSource {
 
   /// Stops the current recording and returns the path to the recorded file.
   Future<String?> stopRecording() async {
-    final path = await _audioRecorder.stop();
+    if (_audioRecorder == null) return null;
+
+    final path = await _audioRecorder!.stop();
+    await _audioRecorder!.dispose();
+    _audioRecorder = null;
     debugPrint('[Recorder] Stopped. File: $path');
     if (path != null) {
       final file = File(path);

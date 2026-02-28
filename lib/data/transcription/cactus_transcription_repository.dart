@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:notter/data/transcription/cactus.dart';
 import 'package:notter/domain/transcription/transcription_repository.dart';
@@ -110,6 +111,12 @@ class CactusTranscriptionRepository implements TranscriptionRepository {
     final pcmData = bytes.length > 44 ? bytes.sublist(44) : bytes;
     final engine = await _getOrInitCactus();
 
+    try {
+      engine.reset();
+    } catch (e) {
+      debugPrint('[Cactus] engine.reset() error: $e');
+    }
+
     // Whisper requires specific tokens to start transcription correctly.
     // We only provide it for the very first chunk.
     String? initialPrompt;
@@ -120,52 +127,61 @@ class CactusTranscriptionRepository implements TranscriptionRepository {
     }
 
     try {
-      // 30 seconds of 16kHz, 16-bit mono PCM is 30 * 16000 * 2 = 960,000 bytes.
-      const chunkSize = 960000;
-      final fullContent = StringBuffer();
+      final statusText = await Isolate.run(() {
+        // 30 seconds of 16kHz, 16-bit mono PCM is 30 * 16000 * 2 = 960,000 bytes.
+        const chunkSize = 960000;
+        final fullContent = StringBuffer();
 
-      for (var offset = 0; offset < pcmData.length; offset += chunkSize) {
-        final end = (offset + chunkSize < pcmData.length)
-            ? offset + chunkSize
-            : pcmData.length;
+        for (var offset = 0; offset < pcmData.length; offset += chunkSize) {
+          final end = (offset + chunkSize < pcmData.length)
+              ? offset + chunkSize
+              : pcmData.length;
 
-        final chunk = pcmData.sublist(offset, end);
-        final chunkIndex = (offset / chunkSize).floor() + 1;
-        final totalChunks = (pcmData.length / chunkSize).ceil();
+          final chunk = pcmData.sublist(offset, end);
+          final chunkIndex = (offset / chunkSize).floor() + 1;
+          final totalChunks = (pcmData.length / chunkSize).ceil();
 
-        debugPrint('[Cactus] Transcribing chunk $chunkIndex/$totalChunks...');
-
-        // Use prompt for EVERY chunk to satisfy Whisper requirement
-        final currentPrompt = initialPrompt;
-
-        // VAD can be too aggressive on longer recordings
-        final useVad = pcmData.length < 1000000;
-
-        final result = engine.transcribePcm(
-          chunk,
-          prompt: currentPrompt,
-          options: TranscriptionOptions(useVad: useVad),
-        );
-
-        if (result.text.trim().isNotEmpty) {
-          fullContent.write(result.text.trim());
-          fullContent.write(' ');
           debugPrint(
-            '[Cactus] Chunk $chunkIndex OK: ${result.text.length} chars (success: ${result.success})',
+            '[Cactus Isolate] Transcribing chunk $chunkIndex/$totalChunks...',
           );
-        } else if (result.error != null) {
-          debugPrint('[Cactus] Chunk $chunkIndex ERROR: ${result.error}');
-        } else {
-          debugPrint('[Cactus] Chunk $chunkIndex produced NO TEXT');
-        }
-      }
 
-      final statusText = fullContent.toString().trim();
-      if (statusText.isEmpty) {
-        throw const TranscriptionException(
-          'Cactus returned an empty transcript.',
-        );
-      }
+          // Use prompt for EVERY chunk to satisfy Whisper requirement
+          final currentPrompt = initialPrompt;
+
+          // Always enable VAD so we don't accidentally silence legitimate chunks
+          const useVad = true;
+
+          final result = engine.transcribePcm(
+            chunk,
+            prompt: currentPrompt,
+            options: const TranscriptionOptions(useVad: useVad),
+          );
+
+          if (result.text.trim().isNotEmpty) {
+            fullContent.write(result.text.trim());
+            fullContent.write(' ');
+            debugPrint(
+              '[Cactus Isolate] Chunk $chunkIndex OK: '
+              '${result.text.length} chars (success: ${result.success})',
+            );
+          } else if (result.error != null) {
+            debugPrint(
+              '[Cactus Isolate] Chunk $chunkIndex ERROR: ${result.error}',
+            );
+          } else {
+            debugPrint('[Cactus Isolate] Chunk $chunkIndex produced NO TEXT');
+          }
+        }
+
+        final statusStr = fullContent.toString().trim();
+        if (statusStr.isEmpty) {
+          throw const TranscriptionException(
+            'Transcription engine provided NO TEXT for this entire file '
+            '(likely all silence or undetectable speech).',
+          );
+        }
+        return statusStr;
+      });
 
       return AnalysisResult(type: type, content: statusText);
     } catch (e) {
