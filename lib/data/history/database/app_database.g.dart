@@ -157,10 +157,19 @@ class $RecordingsTableTable extends RecordingsTable
 }
 
 class RecordingEntity extends DataClass implements Insertable<RecordingEntity> {
+  /// Unique identifier for the recording.
   final String id;
+
+  /// Path to the audio file on disk.
   final String filePath;
+
+  /// When the recording started.
   final DateTime startTime;
+
+  /// When the recording ended.
   final DateTime? endTime;
+
+  /// Duration of the recording in milliseconds.
   final int? durationMillis;
   const RecordingEntity({
     required this.id,
@@ -508,9 +517,16 @@ class $AnalysisResultsTableTable extends AnalysisResultsTable
 
 class AnalysisResultEntity extends DataClass
     implements Insertable<AnalysisResultEntity> {
+  /// Unique identifier (auto-increment).
   final int id;
+
+  /// Reference to the recording this analysis belongs to.
   final String recordingId;
+
+  /// The type of analysis (as an enum string).
   final String type;
+
+  /// The actual content of the analysis.
   final String content;
   const AnalysisResultEntity({
     required this.id,
