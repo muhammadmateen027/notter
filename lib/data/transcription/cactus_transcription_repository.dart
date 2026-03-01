@@ -53,7 +53,7 @@ class CactusTranscriptionRepository implements TranscriptionRepository {
       _cactus = Cactus.create(resolvedPath);
       debugPrint('[Cactus] Initialized with model: $resolvedPath');
       return _cactus!;
-    } catch (e) {
+    } on Object catch (e) {
       debugPrint('[Cactus] Initialization error: $e');
       throw TranscriptionException('Failed to initialize Cactus: $e');
     }
@@ -71,8 +71,7 @@ class CactusTranscriptionRepository implements TranscriptionRepository {
       );
     }
 
-    // Cactus currently primary supports verbatim transcription.
-    // We only handle transcript type for now.
+    // Cactus primarily supports verbatim transcription.
     if (type != AnalysisType.transcript) {
       throw const TranscriptionException(
         'Cactus only supports verbatim transcription. '
@@ -80,112 +79,51 @@ class CactusTranscriptionRepository implements TranscriptionRepository {
       );
     }
 
-    // Whisper requires specific tokens to start transcription correctly
+    final engine = await _getOrInitCactus();
+
+    // Determine prompt based on model
     String? prompt;
     if (modelPath.toLowerCase().contains('whisper')) {
       prompt = '<|startoftranscript|><|en|><|transcribe|><|notimestamps|>';
       debugPrint('[Cactus] Using Whisper prompt: $prompt');
     }
-    final bytes = await file.readAsBytes();
-    if (bytes.length > 44) {
-      // Basic WAV inspection
-      final isWav =
-          bytes[0] == 0x52 &&
-          bytes[1] == 0x49 &&
-          bytes[2] == 0x46 &&
-          bytes[3] == 0x46; // RIFF
-      if (isWav) {
-        final sampleRate =
-            bytes[24] |
-            (bytes[25] << 8) |
-            (bytes[26] << 16) |
-            (bytes[27] << 24);
-        final channels = bytes[22] | (bytes[23] << 8);
-        final bitsPerSample = bytes[34] | (bytes[35] << 8);
-        debugPrint(
-          '[Cactus] WAV: $sampleRate Hz, $channels channels, $bitsPerSample bits',
+
+    try {
+      final result = await Isolate.run(() {
+        // Reset engine before a new transcription session
+        try {
+          engine.reset();
+        } on Object catch (_) {
+          debugPrint('[Cactus Isolate] engine.reset() error');
+        }
+
+        debugPrint('[Cactus Isolate] Transcribing file: $audioFilePath');
+        return engine.transcribe(
+          audioFilePath,
+          prompt: prompt,
         );
-      }
-    }
-
-    final pcmData = bytes.length > 44 ? bytes.sublist(44) : bytes;
-    final engine = await _getOrInitCactus();
-
-    try {
-      engine.reset();
-    } catch (e) {
-      debugPrint('[Cactus] engine.reset() error: $e');
-    }
-
-    // Whisper requires specific tokens to start transcription correctly.
-    // We only provide it for the very first chunk.
-    String? initialPrompt;
-    if (modelPath.toLowerCase().contains('whisper')) {
-      initialPrompt =
-          '<|startoftranscript|><|en|><|transcribe|><|notimestamps|>';
-      debugPrint('[Cactus] Using initial Whisper prompt: $initialPrompt');
-    }
-
-    try {
-      final statusText = await Isolate.run(() {
-        // 30 seconds of 16kHz, 16-bit mono PCM is 30 * 16000 * 2 = 960,000 bytes.
-        const chunkSize = 960000;
-        final fullContent = StringBuffer();
-
-        for (var offset = 0; offset < pcmData.length; offset += chunkSize) {
-          final end = (offset + chunkSize < pcmData.length)
-              ? offset + chunkSize
-              : pcmData.length;
-
-          final chunk = pcmData.sublist(offset, end);
-          final chunkIndex = (offset / chunkSize).floor() + 1;
-          final totalChunks = (pcmData.length / chunkSize).ceil();
-
-          debugPrint(
-            '[Cactus Isolate] Transcribing chunk $chunkIndex/$totalChunks...',
-          );
-
-          // Use prompt for EVERY chunk to satisfy Whisper requirement
-          final currentPrompt = initialPrompt;
-
-          // Always enable VAD so we don't accidentally silence legitimate chunks
-          const useVad = true;
-
-          final result = engine.transcribePcm(
-            chunk,
-            prompt: currentPrompt,
-            options: const TranscriptionOptions(useVad: useVad),
-          );
-
-          if (result.text.trim().isNotEmpty) {
-            fullContent.write(result.text.trim());
-            fullContent.write(' ');
-            debugPrint(
-              '[Cactus Isolate] Chunk $chunkIndex OK: '
-              '${result.text.length} chars (success: ${result.success})',
-            );
-          } else if (result.error != null) {
-            debugPrint(
-              '[Cactus Isolate] Chunk $chunkIndex ERROR: ${result.error}',
-            );
-          } else {
-            debugPrint('[Cactus Isolate] Chunk $chunkIndex produced NO TEXT');
-          }
-        }
-
-        final statusStr = fullContent.toString().trim();
-        if (statusStr.isEmpty) {
-          throw const TranscriptionException(
-            'Transcription engine provided NO TEXT for this entire file '
-            '(likely all silence or undetectable speech).',
-          );
-        }
-        return statusStr;
       });
 
-      return AnalysisResult(type: type, content: statusText);
-    } catch (e) {
-      debugPrint('[Cactus] Unified transcription error: $e');
+      if (result.error != null) {
+        throw TranscriptionException(result.error!);
+      }
+
+      final content = result.text.trim();
+      if (content.isEmpty) {
+        throw const TranscriptionException(
+          'Transcription engine produced NO TEXT for this file.',
+        );
+      }
+
+      debugPrint(
+        '[Cactus] Transcription completed: ${content.length} characters',
+      );
+      return AnalysisResult(type: type, content: content);
+    } on Object catch (e) {
+      debugPrint('[Cactus] Transcription error: $e');
+      if (e is TranscriptionException) {
+        rethrow;
+      }
       throw TranscriptionException('Cactus transcription failed: $e');
     }
   }

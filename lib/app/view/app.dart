@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:notter/app/app_environment.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/core/theme/theme_cubit.dart';
 import 'package:notter/data/audio/repository/audio_repository_impl.dart';
@@ -18,12 +19,18 @@ import 'package:notter/pages/recorder/view/recorder_page.dart';
 /// The root widget of the Notter application.
 class App extends StatelessWidget {
   /// Creates a new instance of [App].
-  const App({super.key});
+  const App({required this.environment, super.key});
+
+  /// The environment the app is running in.
+  final AppEnvironment environment;
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<AppEnvironment>(
+          create: (context) => environment,
+        ),
         RepositoryProvider<AudioRepository>(
           create: (context) => AudioRepositoryImpl(),
         ),

@@ -11,9 +11,7 @@ import 'package:permission_handler/permission_handler.dart';
 part 'recorder_event.dart';
 part 'recorder_state.dart';
 
-/// BLoC that manages the recording and analysis process.
 class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
-  /// Creates a new instance of [RecorderBloc].
   RecorderBloc({
     required AudioRepository audioRepository,
     required TranscriptionRepository transcriptionRepository,
@@ -49,7 +47,6 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         return;
       }
 
-      // Needed for Foreground Service notification on Android 13+
       await Permission.notification.request();
 
       emit(
@@ -87,7 +84,6 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         return;
       }
 
-      // Stop → user manually picks types and taps Send
       emit(
         state.copyWith(
           status: RecorderStatus.stopped,
@@ -122,36 +118,13 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
     Emitter<RecorderState> emit,
   ) async {
     final recording = state.lastRecording;
-    if (recording == null || state.selectedTypes.isEmpty) {
-      return;
-    }
+    if (recording == null || state.selectedTypes.isEmpty) return;
 
     emit(state.copyWith(status: RecorderStatus.sending, clearResults: true));
 
     try {
-      // Run all selected analyses. We wrap each in a try-catch so that
-      // if one fails (e.g. Gemini for Notes), we still get the others (e.g. Cactus transcript).
-      final results = <AnalysisResult>[];
-      for (final type in state.selectedTypes) {
-        try {
-          final result = await _transcriptionRepository.analyze(
-            recording.filePath,
-            type,
-          );
-          results.add(result);
-        } catch (e) {
-          log('[RecorderBloc] Analysis failed for $type: $e');
-          // We provide a failure result for this specific type
-          results.add(
-            AnalysisResult(
-              type: type,
-              content: 'Analysis failed for ${type.name}: $e',
-            ),
-          );
-        }
-      }
+      final results = await _performAnalysis(recording);
 
-      // Save to history before broadcasting success
       final historyItem = HistoryItem(
         id: recording.id,
         filePath: recording.filePath,
@@ -160,10 +133,10 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         duration: recording.duration,
         results: results,
       );
+
       try {
         await _historyRepository.saveHistoryItem(historyItem);
-      } catch (e) {
-        // Log the error but don't fail the whole operation
+      } on Object catch (e) {
         log('[RecorderBloc] Failed to save history item: $e');
       }
 
@@ -189,6 +162,30 @@ class RecorderBloc extends Bloc<RecorderEvent, RecorderState> {
         ),
       );
     }
+  }
+
+  Future<List<AnalysisResult>> _performAnalysis(
+    AudioRecording recording,
+  ) async {
+    final results = <AnalysisResult>[];
+    for (final type in state.selectedTypes) {
+      try {
+        final result = await _transcriptionRepository.analyze(
+          recording.filePath,
+          type,
+        );
+        results.add(result);
+      } on Object catch (e) {
+        log('[RecorderBloc] Analysis failed for $type: $e');
+        results.add(
+          AnalysisResult(
+            type: type,
+            content: 'Analysis failed for ${type.name}: $e',
+          ),
+        );
+      }
+    }
+    return results;
   }
 
   void _onReset(RecorderReset event, Emitter<RecorderState> emit) {

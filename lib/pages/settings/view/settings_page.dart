@@ -1,11 +1,12 @@
-import 'dart:async';
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:notter/core/theme/app_theme.dart';
 import 'package:notter/core/theme/theme_cubit.dart';
 import 'package:notter/l10n/l10n.dart';
+import 'package:notter/pages/recorder/widgets/waveform_pulse.dart';
+import 'package:notter/pages/settings/widgets/pulse_preview.dart';
+import 'package:notter/pages/settings/widgets/raw_recordings_list.dart';
 
 /// Page for application settings and developer tools.
 class SettingsPage extends StatefulWidget {
@@ -92,21 +93,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 _buildSectionTitle(context, context.l10n.animationPreview),
                 const SizedBox(height: 16),
                 _buildGlassCard(
-                  child: Column(
+                  child: const Column(
                     children: [
-                      Text(
-                        context.l10n.animationPreviewSubtitle,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      const _RecordingPulsePreview(),
-                      const SizedBox(height: 32),
+                      SizedBox(height: 32),
+                      WaveformPulse(),
+                      SizedBox(height: 32),
                     ],
                   ),
                 ),
+                const RawRecordingsList(),
               ],
             ),
           ),
@@ -139,57 +134,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RecordingPulsePreview extends StatefulWidget {
-  const _RecordingPulsePreview();
-
-  @override
-  State<_RecordingPulsePreview> createState() => _RecordingPulsePreviewState();
-}
-
-class _RecordingPulsePreviewState extends State<_RecordingPulsePreview>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    unawaited(_controller.repeat().catchError((Object e) {}));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.red.withValues(alpha: 1.0 - _controller.value),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.red.withValues(alpha: 0.5),
-                blurRadius: 30 * _controller.value,
-                spreadRadius: 15 * _controller.value,
-              ),
-            ],
-          ),
-          child: const SizedBox(width: 12, height: 12),
-        );
-      },
     );
   }
 }
